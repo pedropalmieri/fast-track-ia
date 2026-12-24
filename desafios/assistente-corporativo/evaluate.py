@@ -13,7 +13,7 @@ from src.config import carregar_config
 from src.graph import consultar_assistente
 from src.indexing import abrir_colecao_chroma, indexar_chunks
 
-# As 9 perguntas de avaliacao fornecidas no enunciado do desafio.
+# As 9 perguntas de avaliação fornecidas no enunciado do desafio.
 PERGUNTAS_TESTE = [
     {
         "id": 1,
@@ -27,7 +27,7 @@ PERGUNTAS_TESTE = [
     },
     {
         "id": 2,
-        "tipo": "Combinacao de informacoes",
+        "tipo": "Combinação de informações",
         "pergunta": "Se eu retornar de uma viagem na segunda-feira, até quando preciso apresentar a prestação de contas?",
         "chunks_esperados": ["010"],
         "resposta_esperada": (
@@ -37,7 +37,7 @@ PERGUNTAS_TESTE = [
     },
     {
         "id": 3,
-        "tipo": "Multiplos chunks",
+        "tipo": "Múltiplos chunks",
         "pergunta": "Quais são os limites financeiros para hospedagem e alimentação durante uma viagem corporativa?",
         "chunks_esperados": ["005", "006"],
         "resposta_esperada": (
@@ -47,7 +47,7 @@ PERGUNTAS_TESTE = [
     },
     {
         "id": 4,
-        "tipo": "Interpretacao de regras",
+        "tipo": "Interpretação de regras",
         "pergunta": "Posso comprar uma passagem aérea em classe executiva se o voo for muito longo?",
         "chunks_esperados": ["004"],
         "resposta_esperada": (
@@ -58,7 +58,7 @@ PERGUNTAS_TESTE = [
     },
     {
         "id": 5,
-        "tipo": "Combinacao de informacoes e calculo",
+        "tipo": "Combinação de informações e cálculo",
         "pergunta": "Vou realizar uma viagem com despesas estimadas em R$ 4.000,00. Qual é o valor máximo que posso solicitar como adiantamento?",
         "chunks_esperados": ["012"],
         "resposta_esperada": (
@@ -68,7 +68,7 @@ PERGUNTAS_TESTE = [
     },
     {
         "id": 6,
-        "tipo": "Informacoes relacionadas",
+        "tipo": "Informações relacionadas",
         "pergunta": "Se eu receber um adiantamento de R$ 3.000,00 e gastar apenas R$ 2.400,00, o que devo fazer?",
         "chunks_esperados": ["013"],
         "resposta_esperada": (
@@ -88,7 +88,7 @@ PERGUNTAS_TESTE = [
     },
     {
         "id": 8,
-        "tipo": "Identificacao de excecao",
+        "tipo": "Identificação de exceção",
         "pergunta": "Preciso viajar amanhã para atender uma emergência. Posso solicitar a viagem sem cumprir os 7 dias de antecedência?",
         "chunks_esperados": ["014"],
         "resposta_esperada": (
@@ -111,7 +111,7 @@ PERGUNTAS_TESTE = [
 
 
 def avaliar_resultado_caso(caso, chunks_recuperados, chunks_selecionados, resposta):
-    """Confere se os chunks esperados apareceram na busca e na selecao final."""
+    """Confere se os chunks esperados apareceram na busca e na seleção final."""
     esperados = set(caso["chunks_esperados"])
     ids_recuperados = {c["chunk_id"] for c in chunks_recuperados}
     ids_selecionados = {c["chunk_id"] for c in chunks_selecionados}
@@ -142,15 +142,15 @@ def avaliar_resultado_caso(caso, chunks_recuperados, chunks_selecionados, respos
 
 
 def gerar_relatorio_markdown(resultados, info_execucao):
-    """Monta o relatorio em Markdown com as evidencias de cada uma das 9 perguntas."""
+    """Monta o relatório em Markdown com as evidências de cada uma das 9 perguntas."""
     total = len(resultados)
     acertos_busca = sum(1 for r in resultados if r["busca_ok"])
     acertos_final = sum(1 for r in resultados if r["selecao_ok"])
 
     linhas = [
-        "# Evidencias de Testes - Assistente Corporativo",
+        "# Evidências de Testes - Assistente Corporativo",
         "",
-        f"- **Data da execucao:** `{info_execucao['executado_em']}`",
+        f"- **Data da execução:** `{info_execucao['executado_em']}`",
         f"- **Modelo LLM:** `{info_execucao['llm_model']}` (temperatura `{info_execucao['temperature']}`)",
         f"- **Modelo de embedding:** `{info_execucao['embedding_model']}`",
         f"- **Banco vetorial:** ChromaDB (`{info_execucao['collection_name']}`)",
@@ -160,7 +160,7 @@ def gerar_relatorio_markdown(resultados, info_execucao):
         "",
         f"- Total de perguntas testadas: **{total}**",
         f"- Chunks esperados encontrados na busca Top-K: **{acertos_busca}/{total}**",
-        f"- Chunks esperados mantidos apos reranking/filtro: **{acertos_final}/{total}**",
+        f"- Chunks esperados mantidos após reranking/filtro: **{acertos_final}/{total}**",
         "",
         "| # | Tipo | Esperado | Recuperados (Top-K) | Selecionados | Status |",
         "|---:|---|---|---|---|---|",
@@ -184,7 +184,7 @@ def gerar_relatorio_markdown(resultados, info_execucao):
             "",
             f"**Chunks esperados:** {esperado}",
             "",
-            "| Ordem | Chunk | Titulo | Similaridade | Nota Rerank | Motivo |",
+            "| Ordem | Chunk | Título | Similaridade | Nota Rerank | Motivo |",
             "|---:|---|---|---:|---:|---|",
         ])
 
@@ -206,7 +206,7 @@ def gerar_relatorio_markdown(resultados, info_execucao):
             "",
             f"> {r['resposta_gerada'].replace(chr(10), chr(10) + '> ')}",
             "",
-            "**Referencia esperada (enunciado):**",
+            "**Referência esperada (enunciado):**",
             "",
             r["resposta_esperada"],
             "",
@@ -218,8 +218,8 @@ def gerar_relatorio_markdown(resultados, info_execucao):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Roda as 9 perguntas do enunciado e salva evidencias.")
-    parser.add_argument("--reindex", action="store_true", help="Recria o indice no ChromaDB antes dos testes.")
+    parser = argparse.ArgumentParser(description="Roda as 9 perguntas do enunciado e salva evidências.")
+    parser.add_argument("--reindex", action="store_true", help="Recria o índice no ChromaDB antes dos testes.")
     parser.add_argument("--top-k", type=int, default=None, help="Altera o Top-K da busca.")
     parser.add_argument("--top-n", type=int, default=None, help="Altera o Top-N do reranking.")
     parser.add_argument("--no-rerank", action="store_true", help="Executa sem reranking.")
@@ -230,7 +230,7 @@ def main():
     if args.reindex or colecao.count() == 0:
         print("Indexando chunks no ChromaDB...")
         resumo = indexar_chunks(config, limpar=args.reindex)
-        print(f"Indexados {resumo['total_chunks']} chunks ({resumo['dimensao_embedding']} dimensoes).")
+        print(f"Indexados {resumo['total_chunks']} chunks ({resumo['dimensao_embedding']} dimensões).")
 
     top_k = args.top_k if args.top_k is not None else config.top_k
     top_n = args.top_n if args.top_n is not None else config.rerank_top_n
@@ -290,7 +290,7 @@ def main():
         encoding="utf-8",
     )
 
-    print(f"\nRelatorio salvo em: {caminho_md}")
+    print(f"\nRelatório salvo em: {caminho_md}")
     print(f"JSON salvo em: {caminho_json}")
 
 

@@ -10,7 +10,7 @@ REPO_ROOT = BASE_DIR.parent.parent
 
 
 def _carregar_env():
-    # Carrega o .env da pasta do desafio; se nao existir, tenta o da raiz do repo.
+    # Carrega o .env da pasta do desafio; se não existir, tenta o da raiz do repo.
     for caminho in (BASE_DIR / ".env", REPO_ROOT / ".env"):
         if caminho.exists():
             load_dotenv(caminho, override=False)
@@ -24,7 +24,7 @@ def _ler_bool(valor, padrao=True):
 
 @dataclass
 class Config:
-    """Configuracoes gerais do assistente lidas das variaveis de ambiente."""
+    """Configurações gerais do assistente lidas das variáveis de ambiente."""
 
     chunks_dir: Path
     chroma_dir: Path
@@ -39,18 +39,18 @@ class Config:
     temperature: float
 
     def exigir_api_key(self):
-        # Garante que o usuario configurou uma chave valida antes de chamar a API.
+        # Garante que o usuário configurou uma chave válida antes de chamar a API.
         chave = self.gemini_api_key.strip()
         if not chave or chave == "sua_chave_aqui":
             raise ValueError(
-                "Chave da API do Gemini nao encontrada. "
+                "Chave da API do Gemini não encontrada. "
                 "Copie .env.example para .env e informe sua GEMINI_API_KEY."
             )
         return chave
 
 
 def carregar_config(carregar_arquivo_env=True):
-    """Monta o objeto de configuracao com valores do ambiente ou padroes."""
+    """Monta o objeto de configuração com valores do ambiente ou padrões."""
     if carregar_arquivo_env:
         _carregar_env()
 

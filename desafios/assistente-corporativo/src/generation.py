@@ -2,22 +2,22 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 RESPOSTA_SEM_CONTEXTO = (
-    "A documentacao disponibilizada sobre a Politica de Viagens Corporativas "
-    "nao contem informacoes suficientes para responder a esta pergunta."
+    "A documentação disponibilizada sobre a Política de Viagens Corporativas "
+    "não contém informações suficientes para responder a esta pergunta."
 )
 
-PROMPT_GERACAO = """Voce e um assistente interno que tira duvidas sobre a Politica de Viagens Corporativas e Reembolsos.
+PROMPT_GERACAO = """Você é um assistente interno que tira dúvidas sobre a Política de Viagens Corporativas e Reembolsos.
 
-Siga estas regras sem excecao:
-1. Responda apenas com base nos trechos da politica enviados no contexto abaixo.
-2. Nao invente valores, prazos, regras ou excecoes que nao estejam no contexto.
-3. Se o contexto nao tiver informacao suficiente para responder a pergunta, diga claramente que a documentacao disponibilizada nao traz essa informacao e nao use conhecimento externo.
-4. Quando a pergunta pedir uma conta simples a partir de uma regra do texto (como percentual de adiantamento, diferenca a devolver ou contagem de dias uteis), mostre a conta de forma clara e cite ressalvas como feriados quando fizer sentido.
-5. Ao final da resposta, informe quais chunks foram usados (exemplo: "Fontes: Chunk 005, Chunk 006"). Se nao houver informacao na base, nao cite fontes."""
+Siga estas regras sem exceção:
+1. Responda apenas com base nos trechos da política enviados no contexto abaixo.
+2. Não invente valores, prazos, regras ou exceções que não estejam no contexto.
+3. Se o contexto não tiver informação suficiente para responder à pergunta, diga claramente que a documentação disponibilizada não traz essa informação e não use conhecimento externo.
+4. Quando a pergunta pedir uma conta simples a partir de uma regra do texto (como percentual de adiantamento, diferença a devolver ou contagem de dias úteis), mostre a conta de forma clara e cite ressalvas como feriados quando fizer sentido.
+5. Ao final da resposta, informe quais chunks foram usados (exemplo: "Fontes: Chunk 005, Chunk 006"). Se não houver informação na base, não cite fontes."""
 
 
 def montar_contexto(chunks):
-    """Junta os chunks selecionados em um texto unico mostrando a origem de cada trecho."""
+    """Junta os chunks selecionados em um texto único mostrando a origem de cada trecho."""
     blocos = []
     for chunk in chunks:
         blocos.append(
@@ -27,7 +27,7 @@ def montar_contexto(chunks):
 
 
 def _extrair_texto(conteudo):
-    # O retorno do LangChain normalmente e string, mas pode vir como lista de blocos.
+    # O retorno do LangChain normalmente é string, mas pode vir como lista de blocos.
     if isinstance(conteudo, str):
         return conteudo.strip()
     if isinstance(conteudo, list):
@@ -46,7 +46,7 @@ def gerar_resposta(pergunta, chunks, config):
 
     Retorna (contexto, resposta, fontes).
     """
-    # Se nenhum chunk passou no filtro, ja devolve a mensagem padrao sem chamar o LLM.
+    # Se nenhum chunk passou no filtro, já devolve a mensagem padrão sem chamar o LLM.
     if not chunks:
         return "", RESPOSTA_SEM_CONTEXTO, []
 
@@ -60,9 +60,9 @@ def gerar_resposta(pergunta, chunks, config):
     )
 
     mensagem_usuario = (
-        f"Contexto da politica:\n\n{contexto}\n\n"
+        f"Contexto da política:\n\n{contexto}\n\n"
         f"Pergunta do colaborador:\n{pergunta}\n\n"
-        "Responda em portugues, seguindo somente o contexto acima."
+        "Responda em português, seguindo somente o contexto acima."
     )
 
     retorno = llm.invoke(

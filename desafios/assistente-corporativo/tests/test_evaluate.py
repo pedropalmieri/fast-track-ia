@@ -55,7 +55,7 @@ class TestEvaluate(unittest.TestCase):
             "usar_rerank": True,
         }
         md = evaluate.gerar_relatorio_markdown([registro_exemplo], info)
-        self.assertIn("Evidencias de Testes", md)
+        self.assertIn("Evidências de Testes", md)
         self.assertIn("Pergunta 1", md)
         self.assertIn("R$ 120,00", md)
 

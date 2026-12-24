@@ -46,21 +46,21 @@ As principais limitações desta solução são:
 
 ```text
 desafios/assistente-corporativo/
-├── chunks/                  # 15 arquivos .txt originais (sem alteracao)
+├── chunks/                  # 15 arquivos .txt originais (sem alteração)
 ├── src/
-│   ├── config.py            # Leitura do .env e validacao das configuracoes
+│   ├── config.py            # Leitura do .env e validação das configurações
 │   ├── schemas.py           # Classe Chunk e modelos Pydantic do reranking
-│   ├── indexing.py          # Leitura dos chunks, embeddings e gravacao no ChromaDB
-│   ├── retrieval.py         # Busca semantica Top-K e reranking por nota (0-10)
+│   ├── indexing.py          # Leitura dos chunks, embeddings e gravação no ChromaDB
+│   ├── retrieval.py         # Busca semântica Top-K e reranking por nota (0-10)
 │   ├── generation.py        # Montagem do contexto, prompt estrito e chamada ao LLM
 │   └── graph.py             # EstadoRAG e fluxo compilado no LangGraph
-├── tests/                   # Testes unitarios e integrados (unittest)
-├── main.py                  # Execucao pelo terminal (indexar, perguntar ou chat)
-├── evaluate.py              # Roda as 9 perguntas do enunciado e gera relatorio
-├── .env.example             # Modelo de variaveis de ambiente
-├── requirements.txt         # Dependencias deste desafio
-├── ENUNCIADO.md             # Copia do enunciado original
-└── README.md                # Documentacao do projeto
+├── tests/                   # Testes unitários e integrados (unittest)
+├── main.py                  # Execução pelo terminal (indexar, perguntar ou chat)
+├── evaluate.py              # Roda as 9 perguntas do enunciado e gera relatório
+├── .env.example             # Modelo de variáveis de ambiente
+├── requirements.txt         # Dependências deste desafio
+├── ENUNCIADO.md             # Cópia do enunciado original
+└── README.md                # Documentação do projeto
 ```
 
 ---

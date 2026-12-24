@@ -8,7 +8,7 @@ from src.schemas import Chunk
 
 
 class EstadoRAG(TypedDict, total=False):
-    """Dados compartilhados entre os nos do grafo no LangGraph."""
+    """Dados compartilhados entre os nós do grafo no LangGraph."""
 
     pergunta: str
     top_k: int
@@ -26,13 +26,13 @@ def criar_grafo_rag(config):
     """Monta o fluxo no LangGraph: START -> retrieve -> rerank -> generate -> END."""
 
     def retrieve(estado):
-        # Passo 1: busca semantica no ChromaDB usando o Top-K configurado.
+        # Passo 1: busca semântica no ChromaDB usando o Top-K configurado.
         top_k = estado.get("top_k", config.top_k)
         recuperados = buscar_chunks(estado["pergunta"], config, top_k=top_k)
         return {"chunks_recuperados": recuperados}
 
     def rerank(estado):
-        # Passo 2: reordena os chunks por relevancia (ou pula se rerank estiver desligado).
+        # Passo 2: reordena os chunks por relevância (ou pula se rerank estiver desligado).
         recuperados = estado.get("chunks_recuperados", [])
         top_n = estado.get("rerank_top_n", config.rerank_top_n)
         usar_rerank = estado.get("usar_rerank", config.use_rerank)

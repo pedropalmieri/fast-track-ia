@@ -8,7 +8,7 @@ from src.schemas import Chunk
 
 
 def extrair_metadados_arquivo(caminho):
-    """Pega o ID e o titulo a partir do nome do arquivo.
+    """Pega o ID e o título a partir do nome do arquivo.
 
     Exemplo: '006_alimentacao.txt' -> ('006', 'Alimentacao')
     """
@@ -25,10 +25,10 @@ def extrair_metadados_arquivo(caminho):
 
 
 def carregar_chunks(pasta_chunks):
-    """Le todos os arquivos .txt da pasta chunks/ sem alterar o texto original."""
+    """Lê todos os arquivos .txt da pasta chunks/ sem alterar o texto original."""
     pasta = Path(pasta_chunks)
     if not pasta.exists():
-        raise FileNotFoundError(f"Pasta de chunks nao encontrada: {pasta}")
+        raise FileNotFoundError(f"Pasta de chunks não encontrada: {pasta}")
 
     arquivos = sorted(pasta.glob("*.txt"))
     if not arquivos:
@@ -59,7 +59,7 @@ def criar_cliente_embeddings(config):
 
 
 def abrir_colecao_chroma(config, limpar=False):
-    """Abre (ou recria) a colecao local no ChromaDB usando distancia de cosseno."""
+    """Abre (ou recria) a coleção local no ChromaDB usando distância de cosseno."""
     config.chroma_dir.mkdir(parents=True, exist_ok=True)
     cliente = chromadb.PersistentClient(path=str(config.chroma_dir))
 
@@ -79,7 +79,7 @@ def indexar_chunks(config, limpar=False):
     chunks = carregar_chunks(config.chunks_dir)
     embeddings = criar_cliente_embeddings(config)
 
-    # Gera um vetor numerico para o texto original de cada chunk.
+    # Gera um vetor numérico para o texto original de cada chunk.
     textos = [chunk.conteudo for chunk in chunks]
     vetores = embeddings.embed_documents(textos)
 

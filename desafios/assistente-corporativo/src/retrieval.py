@@ -6,30 +6,30 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from src.indexing import abrir_colecao_chroma, criar_cliente_embeddings
 from src.schemas import Chunk, ResultadoRerank
 
-PROMPT_RERANK = """Voce avalia a relevancia de trechos da politica de viagens corporativas para responder a uma pergunta.
+PROMPT_RERANK = """Você avalia a relevância de trechos da política de viagens corporativas para responder a uma pergunta.
 
-De uma nota de 0 a 10 para cada trecho:
-- 8 a 10: responde diretamente a pergunta ou a uma parte importante dela (regras, valores, prazos ou excecoes).
-- 5 a 7: traz contexto util que complementa a resposta.
-- 3 a 4: tem pouca relacao com o que foi perguntado.
-- 0 a 2: nao trata do assunto da pergunta.
+Dê uma nota de 0 a 10 para cada trecho:
+- 8 a 10: responde diretamente à pergunta ou a uma parte importante dela (regras, valores, prazos ou exceções).
+- 5 a 7: traz contexto útil que complementa a resposta.
+- 3 a 4: tem pouca relação com o que foi perguntado.
+- 0 a 2: não trata do assunto da pergunta.
 
 Regras:
-1. Se a pergunta pedir dois assuntos (ex.: hospedagem e alimentacao), de nota alta para todos os trechos que respondam a cada parte.
+1. Se a pergunta pedir dois assuntos (ex.: hospedagem e alimentação), dê nota alta para todos os trechos que respondam a cada parte.
 2. Avalie todos os trechos usando o mesmo chunk_id informado.
-3. Se o assunto da pergunta nao existir no trecho, de nota baixa (0 a 2)."""
+3. Se o assunto da pergunta não existir no trecho, dê nota baixa (0 a 2)."""
 
 
 def buscar_chunks(pergunta, config, top_k=None):
-    """Faz a busca semantica no ChromaDB e retorna os Top-K chunks mais proximos."""
+    """Faz a busca semântica no ChromaDB e retorna os Top-K chunks mais próximos."""
     if not pergunta or not pergunta.strip():
-        raise ValueError("A pergunta nao pode estar vazia.")
+        raise ValueError("A pergunta não pode estar vazia.")
 
     colecao = abrir_colecao_chroma(config, limpar=False)
     total_indexado = colecao.count()
     if total_indexado == 0:
         raise RuntimeError(
-            "O banco vetorial esta vazio. Execute a indexacao antes de fazer perguntas."
+            "O banco vetorial está vazio. Execute a indexação antes de fazer perguntas."
         )
 
     # Usa o top_k informado ou o valor configurado no .env, limitado ao total no banco.
@@ -38,7 +38,7 @@ def buscar_chunks(pergunta, config, top_k=None):
         raise ValueError("top_k precisa ser pelo menos 1.")
     k = min(k, total_indexado)
 
-    # Transforma a pergunta em vetor usando o mesmo modelo de embedding da indexacao.
+    # Transforma a pergunta em vetor usando o mesmo modelo de embedding da indexação.
     embeddings = criar_cliente_embeddings(config)
     vetor_pergunta = embeddings.embed_query(pergunta)
 
@@ -54,7 +54,7 @@ def buscar_chunks(pergunta, config, top_k=None):
 
     chunks_encontrados = []
     for texto, meta, distancia in zip(documentos, metadados, distancias):
-        # Na distancia de cosseno do ChromaDB, quanto menor a distancia, maior a similaridade.
+        # Na distância de cosseno do ChromaDB, quanto menor a distância, maior a similaridade.
         similaridade = max(0.0, 1.0 - float(distancia))
         chunks_encontrados.append(
             Chunk(
@@ -79,7 +79,7 @@ def _normalizar_id(texto_id):
 
 
 def reordenar_chunks(pergunta, chunks, config, top_n=None):
-    """Reordena os chunks recuperados por relevancia usando o Gemini (RF04).
+    """Reordena os chunks recuperados por relevância usando o Gemini (RF04).
 
     Retorna (todos_avaliados, selecionados):
     - todos_avaliados: todos os chunks candidatos com nota e motivo, ordenados da maior nota para a menor.
@@ -135,7 +135,7 @@ def reordenar_chunks(pergunta, chunks, config, top_n=None):
                 replace(
                     chunk,
                     nota_rerank=0.0,
-                    motivo_rerank="Nao avaliado pelo reranker.",
+                    motivo_rerank="Não avaliado pelo reranker.",
                 )
             )
 
