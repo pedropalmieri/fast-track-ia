@@ -3,7 +3,7 @@ import re
 import sys
 import time
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Optional
 
@@ -35,6 +35,7 @@ from src.indexing import (
     limpar_indice,
 )
 from src.logging_config import obter_logger
+from src.retrieval import buscar_chunks, reordenar_chunks
 
 logger = obter_logger("api")
 REGEX_ID_SEGURO = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
@@ -127,6 +128,105 @@ class IndexacaoRequest(BaseModel):
 class CriarConversaRequest(BaseModel):
     titulo: Optional[str] = Field(default=None, max_length=120, description="Título opcional para a conversa.")
     usuario: Optional[str] = Field(default=None, max_length=60, description="Identificador do usuário (padrão: pedropalmieri).")
+
+
+class RaioXRetrievalRequest(BaseModel):
+    pergunta: str = Field(
+        ...,
+        min_length=1,
+        max_length=MAX_PERGUNTA_CHARS,
+        description="Pergunta para simular a busca vetorial e o reranking sem gerar resposta.",
+    )
+    top_k: Optional[int] = Field(default=None, ge=1, le=15, description="Quantidade de chunks na busca vetorial (1 a 15).")
+    top_n: Optional[int] = Field(default=None, ge=1, le=15, description="Limite máximo de chunks aprovados após o reranking.")
+    nota_minima: Optional[float] = Field(default=None, ge=0.0, le=10.0, description="Nota de corte do reranker (0.0 a 10.0).")
+    usar_rerank: bool = Field(default=True, description="Se false, mostra apenas a busca vetorial pura do ChromaDB.")
+
+
+def _resumir_trecho(texto: str, limite: int = 180) -> str:
+    limpo = " ".join(str(texto or "").split())
+    if len(limpo) <= limite:
+        return limpo
+    return limpo[:limite].rstrip() + "..."
+
+
+def _montar_raio_x_ranking(
+    recuperados: list[dict],
+    rerankeados: list[dict],
+    selecionados: list[dict],
+    nota_minima: float,
+    usar_rerank: bool = True,
+) -> dict:
+    """Organiza os dados de busca vetorial e reranking para visualização comparativa."""
+    pos_vetorial_por_id = {}
+    etapa_1 = []
+    for idx, c in enumerate(recuperados, start=1):
+        cid = str(c.get("chunk_id", ""))
+        sim = float(c.get("similaridade", 0.0))
+        pos_vetorial_por_id[cid] = idx
+        etapa_1.append(
+            {
+                "posicao_vetorial": idx,
+                "chunk_id": cid,
+                "titulo": c.get("titulo", ""),
+                "arquivo": c.get("arquivo", ""),
+                "similaridade": round(sim, 4),
+                "similaridade_pct": round(sim * 100, 1),
+                "distancia_cosseno": round(max(0.0, 1.0 - sim), 4),
+                "trecho": _resumir_trecho(c.get("conteudo", "")),
+            }
+        )
+
+    ids_selecionados = {str(c.get("chunk_id", "")) for c in selecionados}
+    lista_etapa_2 = rerankeados if rerankeados else recuperados
+    etapa_2 = []
+    for idx, c in enumerate(lista_etapa_2, start=1):
+        cid = str(c.get("chunk_id", ""))
+        sim = float(c.get("similaridade", 0.0))
+        nota = c.get("nota_rerank")
+        pos_vet = pos_vetorial_por_id.get(cid, idx)
+        aprovado = cid in ids_selecionados
+        if aprovado:
+            status_corte = "Aprovado"
+        elif usar_rerank and nota is not None and float(nota) < nota_minima:
+            status_corte = f"Descartado (nota < {nota_minima:.1f})"
+        else:
+            status_corte = "Descartado (fora do Top-N)"
+
+        etapa_2.append(
+            {
+                "posicao_rerank": idx,
+                "posicao_vetorial": pos_vet,
+                "variacao_posicao": pos_vet - idx,
+                "chunk_id": cid,
+                "titulo": c.get("titulo", ""),
+                "similaridade": round(sim, 4),
+                "similaridade_pct": round(sim * 100, 1),
+                "nota_rerank": float(nota) if nota is not None else None,
+                "motivo_rerank": c.get("motivo_rerank"),
+                "aprovado": aprovado,
+                "status_corte": status_corte,
+            }
+        )
+
+    total_rec = len(recuperados)
+    total_sel = len(selecionados)
+    total_desc = max(0, total_rec - total_sel)
+    reducao_pct = round((total_desc / total_rec) * 100, 1) if total_rec > 0 else 0.0
+
+    return {
+        "etapa_1_busca_vetorial": etapa_1,
+        "etapa_2_reranking": etapa_2,
+        "resumo_filtro": {
+            "usar_rerank": usar_rerank,
+            "nota_minima": float(nota_minima),
+            "total_recuperados": total_rec,
+            "total_aprovados": total_sel,
+            "total_descartados": total_desc,
+            "reducao_ruido_pct": reducao_pct,
+            "dispararia_rf07": total_sel == 0,
+        },
+    }
 
 
 @app.get("/health", tags=["Status"], summary="Verificar saúde da API")
@@ -348,6 +448,14 @@ def consultar_qualidade_rag():
                 "scorecard": dados.get("scorecard", {}),
             }
             for r in dados.get("resultados", []):
+                cfg_ev = dados.get("config", {})
+                raio_x = _montar_raio_x_ranking(
+                    recuperados=r.get("chunks_recuperados", []),
+                    rerankeados=r.get("chunks_rerankeados", []),
+                    selecionados=r.get("chunks_selecionados", []),
+                    nota_minima=float(cfg_ev.get("rerank_min_score", config.rerank_min_score)),
+                    usar_rerank=bool(cfg_ev.get("usar_rerank", True)),
+                )
                 resumo_perguntas.append(
                     {
                         "id": r.get("id"),
@@ -358,6 +466,7 @@ def consultar_qualidade_rag():
                         "fatos_pct": r.get("fatos", {}).get("taxa_pct") if r.get("fatos") else None,
                         "juiz_media": r.get("juiz", {}).get("media") if r.get("juiz") else None,
                         "status": "OK" if r.get("selecao_ok") else "Revisar",
+                        "raio_x": raio_x,
                     }
                 )
         except json.JSONDecodeError:
@@ -375,4 +484,62 @@ def consultar_qualidade_rag():
         "ultima_avaliacao": ultima_avaliacao,
         "resumo_perguntas": resumo_perguntas,
         "historico": historico,
+    }
+
+
+@app.post(
+    "/debug/retrieval",
+    tags=["Qualidade e Testes"],
+    summary="Simular busca vetorial e inspecionar ranking (Raio-X)",
+)
+def inspecionar_busca_vetorial(body: RaioXRetrievalRequest):
+    """Executa apenas busca vetorial (ChromaDB) + reranking (Gemini) para visualizar notas, corte e troca de posições."""
+    pergunta = body.pergunta.strip()
+    if not pergunta:
+        raise HTTPException(status_code=400, detail="A pergunta não pode estar vazia.")
+
+    config = carregar_config()
+    if body.nota_minima is not None:
+        config = replace(config, rerank_min_score=float(body.nota_minima))
+
+    top_k = body.top_k if body.top_k is not None else config.top_k
+    top_n = body.top_n if body.top_n is not None else config.rerank_top_n
+
+    try:
+        recuperados_obj = buscar_chunks(pergunta, config, top_k=top_k)
+        if body.usar_rerank:
+            rerankeados_obj, selecionados_obj = reordenar_chunks(
+                pergunta, recuperados_obj, config, top_n=top_n
+            )
+        else:
+            rerankeados_obj = recuperados_obj
+            selecionados_obj = recuperados_obj[:top_n]
+    except ValueError as erro:
+        logger.warning("Erro de validação em /debug/retrieval: %s", erro)
+        raise HTTPException(status_code=400, detail=str(erro)) from erro
+    except RuntimeError as erro:
+        logger.warning("Pré-condição ausente em /debug/retrieval: %s", erro)
+        raise HTTPException(status_code=409, detail=str(erro)) from erro
+    except Exception as erro:
+        logger.exception("Falha inesperada em /debug/retrieval.")
+        raise HTTPException(status_code=500, detail="Erro interno ao inspecionar a busca vetorial.") from erro
+
+    raio_x = _montar_raio_x_ranking(
+        recuperados=[asdict(c) for c in recuperados_obj],
+        rerankeados=[asdict(c) for c in rerankeados_obj],
+        selecionados=[asdict(c) for c in selecionados_obj],
+        nota_minima=config.rerank_min_score,
+        usar_rerank=body.usar_rerank,
+    )
+    return {
+        "pergunta": pergunta,
+        "config": {
+            "top_k": top_k,
+            "top_n": top_n,
+            "nota_minima": config.rerank_min_score,
+            "usar_rerank": body.usar_rerank,
+            "modelo_embedding": config.embedding_model,
+            "modelo_llm": config.llm_model,
+        },
+        **raio_x,
     }

@@ -232,6 +232,51 @@ class TestAPI(unittest.TestCase):
         self.assertIn("resumo_perguntas", dados)
         self.assertIn("historico", dados)
         self.assertEqual(len(dados["resumo_perguntas"]), 9)
+        self.assertIn("raio_x", dados["resumo_perguntas"][0])
+        self.assertIn("etapa_1_busca_vetorial", dados["resumo_perguntas"][0]["raio_x"])
+        self.assertIn("etapa_2_reranking", dados["resumo_perguntas"][0]["raio_x"])
+
+    def test_debug_retrieval_mostra_variacao_de_ranking_e_reducao_ruido(self):
+        chunks_vet = [
+            Chunk("005", "Hospedagem", "005_hospedagem.txt", "Limite hospedagem R$ 350", 0.78),
+            Chunk("006", "Alimentacao", "006_alimentacao.txt", "Limite alimentação R$ 120", 0.75),
+            Chunk("007", "Transporte", "007_transporte.txt", "Reembolso de táxi", 0.65),
+        ]
+        chunks_rer = [
+            Chunk("006", "Alimentacao", "006_alimentacao.txt", "Limite alimentação R$ 120", 0.75, 10.0, "Responde direto"),
+            Chunk("005", "Hospedagem", "005_hospedagem.txt", "Limite hospedagem R$ 350", 0.78, 1.0, "Outro assunto"),
+            Chunk("007", "Transporte", "007_transporte.txt", "Reembolso de táxi", 0.65, 0.0, "Irrelevante"),
+        ]
+        selecionados = [chunks_rer[0]]
+
+        with (
+            patch("api.buscar_chunks", return_value=chunks_vet),
+            patch("api.reordenar_chunks", return_value=(chunks_rer, selecionados)),
+        ):
+            resp = self.client.post(
+                "/debug/retrieval",
+                json={"pergunta": "Qual o limite de alimentação?", "top_k": 3, "nota_minima": 3.0},
+            )
+
+        self.assertEqual(resp.status_code, 200)
+        dados = resp.json()
+        self.assertEqual(dados["etapa_1_busca_vetorial"][0]["chunk_id"], "005")
+        self.assertEqual(dados["etapa_2_reranking"][0]["chunk_id"], "006")
+        # Chunk 006 estava em #2 na busca vetorial e subiu para #1 no reranking (+1).
+        self.assertEqual(dados["etapa_2_reranking"][0]["variacao_posicao"], 1)
+        self.assertTrue(dados["etapa_2_reranking"][0]["aprovado"])
+        self.assertFalse(dados["etapa_2_reranking"][1]["aprovado"])
+        self.assertEqual(dados["resumo_filtro"]["total_aprovados"], 1)
+        self.assertEqual(dados["resumo_filtro"]["reducao_ruido_pct"], 66.7)
+        self.assertFalse(dados["resumo_filtro"]["dispararia_rf07"])
+
+    def test_debug_retrieval_valida_pergunta_vazia_e_banco_vazio(self):
+        r_vazio = self.client.post("/debug/retrieval", json={"pergunta": "   "})
+        self.assertEqual(r_vazio.status_code, 400)
+
+        with patch("api.buscar_chunks", side_effect=RuntimeError("Banco vazio")):
+            r_sem_indice = self.client.post("/debug/retrieval", json={"pergunta": "Teste"})
+        self.assertEqual(r_sem_indice.status_code, 409)
 
 
 if __name__ == "__main__":
