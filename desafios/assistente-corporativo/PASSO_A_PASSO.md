@@ -34,7 +34,9 @@ Montei o desafio em partes pequenas, criando e testando um módulo por vez antes
    - `main.py` permite indexar (`--index --reset`), fazer pergunta única (`--ask`), desligar o reranking (`--no-rerank`) ou conversar em modo chat.
    - `evaluate.py` roda automaticamente as 9 perguntas do enunciado e salva `evidencias_testes.md` e `evidencias_testes.json`.
 9. **Testes automatizados (`tests/`)**
-   - Criei 7 arquivos de teste com `unittest` (31 testes no total) cobrindo todos os módulos antes e depois de cada alteração.
+   - Criei 8 arquivos de teste com `unittest` (37 testes no total) cobrindo todos os módulos e as rotas da API antes e depois de cada alteração.
+10. **API REST e front-end simples em React (`api.py` e `frontend/`)**
+    - Criei uma API com FastAPI expondo `GET /health`, `POST /index` e `POST /ask` (prontas para Postman e com Swagger em `/docs`) e uma interface de chat em React 18 servida diretamente em `GET /` sem precisar instalar Node.js.
 
 ---
 
@@ -162,19 +164,20 @@ python -m py_compile src/*.py main.py evaluate.py tests/*.py
 ```
 Se não imprimir nada e retornar código `0`, a sintaxe está 100% válida.
 
-### Etapa B — Testes automatizados offline (`unittest` — 31 testes)
-Testa toda a lógica de configuração, leitura de chunks, gravação/consulta no ChromaDB (em pasta temporária), reranking, geração sem contexto, fluxo do LangGraph, CLI e gerador de relatório — **sem consumir cota da API**:
+### Etapa B — Testes automatizados offline (`unittest` — 37 testes)
+Testa toda a lógica de configuração, leitura de chunks, gravação/consulta no ChromaDB (em pasta temporária), reranking, geração sem contexto, fluxo do LangGraph, CLI, rotas da API e gerador de relatório — **sem consumir cota da API**:
 
 ```bash
-# Rodar todos os 31 testes
+# Rodar todos os 37 testes
 python -m unittest discover -s tests -v
 
 # Ou rodar um módulo específico (exemplos)
 python -m unittest tests/test_indexing.py -v
 python -m unittest tests/test_retrieval.py -v
 python -m unittest tests/test_graph.py -v
+python -m unittest tests/test_api.py -v
 ```
-Resultado esperado: `Ran 31 tests ... OK`.
+Resultado esperado: `Ran 37 tests ... OK`.
 
 ### Etapa C — Testes manuais na CLI (`main.py`)
 Com o ChromaDB já indexado (Parte 4), teste diferentes cenários no terminal:
@@ -220,6 +223,30 @@ python evaluate.py
 Ao final, confira os arquivos gerados:
 - [evidencias_testes.md](evidencias_testes.md): tabela resumo (`9/9` na busca `Top-K` e `9/9` após reranking/filtro) + detalhes por pergunta com similaridade, nota de reranking, motivo, resposta gerada e resposta esperada do enunciado.
 - [evidencias_testes.json](evidencias_testes.json): todos os dados da execução em formato JSON para consulta programática.
+
+### Etapa E — Testar pela API (Postman / curl) e pelo Chat em React
+
+1. Suba o servidor local dentro de `desafios/assistente-corporativo/`:
+   ```bash
+   uvicorn api:app --reload
+   ```
+2. **Pelo navegador (front-end em React):** abra http://localhost:8000/, clique em um dos exemplos ou digite sua pergunta. Você pode ajustar `Top-K`, ligar/desligar o reranking e abrir *"Ver chunks avaliados"* em cada resposta.
+3. **Pelo Swagger (documentação interativa):** abra http://localhost:8000/docs para testar todas as rotas clicando em *Try it out*.
+4. **Pelo Postman ou `curl`:**
+   ```bash
+   # 1) Conferir status e chunks indexados
+   curl http://localhost:8000/health
+
+   # 2) Indexar / reindexar (opcional se já rodou main.py --index)
+   curl -X POST http://localhost:8000/index \
+     -H "Content-Type: application/json" \
+     -d '{"reset": true}'
+
+   # 3) Fazer uma pergunta
+   curl -X POST http://localhost:8000/ask \
+     -H "Content-Type: application/json" \
+     -d '{"pergunta": "Qual é o limite diário de reembolso para despesas com alimentação?", "top_k": 5, "usar_rerank": true}'
+   ```
 
 ---
 
