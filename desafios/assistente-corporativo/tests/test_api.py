@@ -20,6 +20,7 @@ class TestAPI(unittest.TestCase):
             cfg = replace(
                 carregar_config(carregar_arquivo_env=False),
                 chroma_dir=Path(tmpdir) / "chroma_api",
+                chat_db_path=Path(tmpdir) / "chat_api.db",
             )
             with patch("api.carregar_config", return_value=cfg):
                 resp = self.client.get("/health")
@@ -28,6 +29,8 @@ class TestAPI(unittest.TestCase):
         dados = resp.json()
         self.assertEqual(dados["status"], "ok")
         self.assertEqual(dados["chunks_indexados"], 0)
+        self.assertEqual(dados["conversas_salvas"], 0)
+        self.assertEqual(dados["usuario_padrao"], "pedropalmieri")
         self.assertEqual(dados["modelo_llm"], cfg.llm_model)
 
     def test_index_executa_indexacao(self):
@@ -94,6 +97,82 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("Assistente Corporativo", resp.text)
         self.assertIn("/static/app.js", resp.text)
+
+    def test_fluxo_completo_de_conversas_com_conversation_id(self):
+        chunk_005 = Chunk(
+            chunk_id="005",
+            titulo="Hospedagem",
+            arquivo="005_hospedagem.txt",
+            conteudo="Limite de R$ 350,00.",
+            similaridade=0.91,
+            nota_rerank=10.0,
+            motivo_rerank="Responde sobre hospedagem.",
+        )
+        estado_fake = {
+            "resposta": "O limite de hospedagem é R$ 350,00 por diária. Fontes: Chunk 005",
+            "fontes": ["005"],
+            "chunks_recuperados": [chunk_005],
+            "chunks_rerankeados": [chunk_005],
+            "chunks_selecionados": [chunk_005],
+        }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg = replace(
+                carregar_config(carregar_arquivo_env=False),
+                chat_db_path=Path(tmpdir) / "chat_api.db",
+            )
+            with patch("api.carregar_config", return_value=cfg), \
+                 patch("api.consultar_assistente", return_value=estado_fake):
+                # 1) Cria duas conversas separadas.
+                r1 = self.client.post("/conversations", json={})
+                r2 = self.client.post("/conversations", json={"titulo": "Viagem emergencial"})
+                self.assertEqual(r1.status_code, 201)
+                self.assertEqual(r2.status_code, 201)
+
+                conv1_id = r1.json()["conversation_id"]
+                conv2_id = r2.json()["conversation_id"]
+                self.assertNotEqual(conv1_id, conv2_id)
+
+                # 2) Envia uma pergunta apenas na conversa 1.
+                r_msg = self.client.post(
+                    f"/conversations/{conv1_id}/messages",
+                    json={"pergunta": "Qual o limite de hospedagem?", "top_k": 5},
+                )
+                self.assertEqual(r_msg.status_code, 200)
+                dados_msg = r_msg.json()
+                self.assertEqual(dados_msg["conversation_id"], conv1_id)
+                self.assertEqual(dados_msg["titulo"], "Qual o limite de hospedagem?")
+                self.assertEqual(dados_msg["fontes"], ["005"])
+
+                # 3) Lista todas as conversas do usuário.
+                r_list = self.client.get("/conversations")
+                self.assertEqual(r_list.status_code, 200)
+                self.assertEqual(r_list.json()["total"], 2)
+
+                # 4) Consulta o histórico individual de cada conversa.
+                r_det1 = self.client.get(f"/conversations/{conv1_id}")
+                r_det2 = self.client.get(f"/conversations/{conv2_id}")
+                self.assertEqual(r_det1.json()["total_mensagens"], 2)
+                self.assertEqual(r_det2.json()["total_mensagens"], 0)
+
+                # 5) Exclui a conversa 2 e verifica 404 após exclusão.
+                r_del = self.client.delete(f"/conversations/{conv2_id}")
+                self.assertEqual(r_del.status_code, 200)
+                self.assertEqual(self.client.get(f"/conversations/{conv2_id}").status_code, 404)
+
+    def test_conversa_inexistente_retorna_404(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg = replace(
+                carregar_config(carregar_arquivo_env=False),
+                chat_db_path=Path(tmpdir) / "chat_api.db",
+            )
+            with patch("api.carregar_config", return_value=cfg):
+                self.assertEqual(self.client.get("/conversations/nao-existe").status_code, 404)
+                self.assertEqual(
+                    self.client.post("/conversations/nao-existe/messages", json={"pergunta": "Oi"}).status_code,
+                    404,
+                )
+                self.assertEqual(self.client.delete("/conversations/nao-existe").status_code, 404)
 
 
 if __name__ == "__main__":
