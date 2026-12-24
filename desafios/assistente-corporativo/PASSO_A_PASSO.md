@@ -37,7 +37,7 @@ Montei o desafio em partes pequenas, criando e testando um módulo por vez antes
    - `main.py` permite indexar (`--index --reset`), fazer pergunta única (`--ask`), desligar o reranking (`--no-rerank`) ou conversar em modo chat.
    - `evaluate.py` roda automaticamente as 9 perguntas do enunciado e salva `evidencias_testes.md` e `evidencias_testes.json`.
 9. **Testes automatizados (`tests/`)**
-   - Criei 9 arquivos de teste com `unittest` (43 testes no total) cobrindo todos os módulos, o banco SQLite e todas as rotas da API antes e depois de cada alteração.
+   - Criei 12 arquivos de teste com `unittest` (**58 testes** no total) cobrindo todos os módulos, guardrails, métricas de qualidade, banco SQLite, ChromaDB, utilitário de inspeção e todas as 12 rotas da API antes e depois de cada alteração.
 10. **Persistência de conversas em SQLite (`src/database.py`)**
     - Criei duas tabelas simples (`conversas` e `mensagens`) em `chat_history.db` para permitir múltiplos chats independentes por `conversation_id`.
 11. **API REST e front-end em React (`api.py` e `frontend/`)**
@@ -144,11 +144,11 @@ Indexação concluída:
   - pasta_chroma: .../desafios/assistente-corporativo/chroma_db
 ```
 
-### 2) Conferir o que foi gravado no ChromaDB
-Você pode inspecionar a coleção local sem chamar a API do Gemini:
+### 2) Conferir o que foi gravado no ChromaDB e no SQLite
+Você pode inspecionar os dois bancos locais sem chamar a API do Gemini usando o utilitário pronto (para DBeaver, DB Browser e queries SQL prontas, veja [CONSULTANDO_BANCOS.md](CONSULTANDO_BANCOS.md)):
 
 ```bash
-python -c "from src.config import carregar_config; from src.indexing import abrir_colecao_chroma; col = abrir_colecao_chroma(carregar_config()); print('Total no ChromaDB:', col.count()); print('Exemplo Chunk 006:', col.get(ids=['006'], include=['documents', 'metadatas']))"
+python inspecionar_bancos.py
 ```
 
 ### 3) Quando reindexar
@@ -169,20 +169,20 @@ python -m py_compile src/*.py main.py evaluate.py tests/*.py
 ```
 Se não imprimir nada e retornar código `0`, a sintaxe está 100% válida.
 
-### Etapa B — Testes automatizados offline (`unittest` — 43 testes)
-Testa toda a lógica de configuração, leitura de chunks, gravação/consulta/inspeção no ChromaDB (em pasta temporária), persistência de conversas no SQLite, reranking, geração sem contexto, fluxo do LangGraph, CLI, rotas da API e gerador de relatório — **sem consumir cota da API**:
+### Etapa B — Testes automatizados offline (`unittest` — 58 testes)
+Testa toda a lógica de configuração, leitura de chunks, gravação/consulta/inspeção no ChromaDB (em pasta temporária), persistência de conversas no SQLite, guardrails, métricas de qualidade, reranking, geração sem contexto, fluxo do LangGraph, CLI, rotas da API e gerador de relatório — **sem consumir cota da API**:
 
 ```bash
-# Rodar todos os 43 testes (com verificação de avisos)
+# Rodar todos os 58 testes (com verificação de avisos)
 python -W default -m unittest discover -s tests -v
 
 # Ou rodar um módulo específico (exemplos)
 python -m unittest tests/test_indexing.py -v
 python -m unittest tests/test_database.py -v
-python -m unittest tests/test_graph.py -v
+python -m unittest tests/test_quality.py -v
 python -m unittest tests/test_api.py -v
 ```
-Resultado esperado: `Ran 43 tests ... OK`.
+Resultado esperado: `Ran 58 tests ... OK`.
 
 ### Etapa C — Testes manuais na CLI (`main.py`)
 Com o ChromaDB já indexado (Parte 4), teste diferentes cenários no terminal:

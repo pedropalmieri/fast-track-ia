@@ -62,7 +62,7 @@ xychart-beta
 ### Caso B — Múltiplos chunks (P3): separação limpa entre sinal e ruído
 **Pergunta:** *"Quais são os limites financeiros para hospedagem e alimentação durante uma viagem corporativa?"*
 
-Na busca vetorial, todos os 5 chunks vieram muito colados (`68,9%` a `77,0%`). O reranker separou cirurgicamente os **2 chunks exatos (`10.0/10`)** dos **3 ruídos (`0.0/10`)** — redução de **60% de ruído**:
+Na busca vetorial, todos os 5 chunks vieram muito colados (`68,9%` a `77,0%`). O reranker separou de forma bem clara os **2 chunks exatos (`10.0/10`)** dos **3 ruídos (`0.0/10`)** — redução de **60% de ruído**:
 
 | Chunk | Antes (ChromaDB) | Depois (Rerank) | Status |
 |---|---:|---:|---|

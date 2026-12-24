@@ -36,15 +36,19 @@ fast-track-ia/
 │   └── assistente-corporativo/
 │       ├── chunks/                          # 15 arquivos .txt da política de viagens
 │       ├── src/                             # Módulos do RAG e LangGraph (ver src/README.md)
-│       ├── tests/                           # 55 testes automatizados (ver tests/README.md)
+│       ├── tests/                           # 58 testes automatizados (ver tests/README.md)
 │       ├── frontend/                        # Interface web de chat em React com conversas (ver frontend/README.md)
-│       ├── api.py                           # API REST com FastAPI (/index/*, /conversations/*, /ask e /docs)
+│       ├── api.py                           # API REST com FastAPI (/index/*, /conversations/*, /evaluation/*, /debug/*)
 │       ├── main.py                          # CLI: indexação, pergunta única e chat
-│       ├── evaluate.py                      # Bateria das 9 perguntas oficiais do enunciado
+│       ├── evaluate.py                      # Bateria das 9 perguntas oficiais + scorecard e histórico
+│       ├── inspecionar_bancos.py            # Utilitário para consultar ChromaDB e SQLite no terminal
 │       ├── evidencias_testes.md             # Relatório das evidências reais (9/9)
 │       ├── evidencias_testes.json           # Evidências estruturadas em JSON
+│       ├── historico_avaliacoes.json        # Histórico de evolução das rodadas de avaliação
 │       ├── ARQUITETURA_E_FLUXO.md           # Desenho do fluxo, ChromaDB + SQLite e indexação
-│       ├── CONTRATO_API.md                  # Contrato das 10 rotas REST e integração com React
+│       ├── CONSULTANDO_BANCOS.md            # Como conectar e consultar SQLite e ChromaDB (código e ferramenta visual)
+│       ├── CONTRATO_API.md                  # Contrato das 12 rotas REST e integração com React
+│       ├── QUALIDADE_E_AVALIACAO.md         # Guia visual de busca vetorial, ranking e qualidade do RAG
 │       ├── PASSO_A_PASSO.md                 # Guia passo a passo (criação, Gemini, bancos e testes)
 │       ├── .env.example                     # Modelo de variáveis de ambiente
 │       ├── requirements.txt                 # Dependências específicas do Desafio 2
@@ -124,7 +128,7 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
   ```bash
   cd desafios/assistente-corporativo
 
-  # 1) Testes automatizados offline (sempre que mudar o código — 55 testes)
+  # 1) Testes automatizados offline (sempre que mudar o código — 58 testes)
   python -m unittest discover -s tests -v
 
   # 2) Indexação no ChromaDB (obrigatório na 1ª vez ou se mudar chunks/)
