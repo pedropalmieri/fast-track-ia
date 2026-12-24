@@ -131,7 +131,8 @@ class TestLangGraphFlow(unittest.TestCase):
                 )
 
             self.assertEqual(len(estado["chunks_selecionados"]), 2)
-            self.assertEqual(estado["resposta"], "Resposta sem rerank.")
+            self.assertIn("Resposta sem rerank.", estado["resposta"])
+            self.assertIn("Fontes:", estado["resposta"])
 
 
 if __name__ == "__main__":

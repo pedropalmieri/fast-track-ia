@@ -67,7 +67,8 @@ class TestGeneration(unittest.TestCase):
         with patch("src.generation.ChatGoogleGenerativeAI", return_value=llm_mock):
             _, resposta, fontes = gerar_resposta("Qual o prazo?", chunks, cfg)
 
-        self.assertEqual(resposta, "Prazo de 5 dias uteis.")
+        self.assertIn("Prazo de 5 dias uteis.", resposta)
+        self.assertIn("Fontes: Chunk 010", resposta)
         self.assertEqual(fontes, ["010"])
 
 

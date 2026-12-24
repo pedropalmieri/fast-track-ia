@@ -4,7 +4,10 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from src.indexing import abrir_colecao_chroma, criar_cliente_embeddings
+from src.logging_config import obter_logger
 from src.schemas import Chunk, ResultadoRerank
+
+logger = obter_logger("retrieval")
 
 PROMPT_RERANK = """Você avalia a relevância de trechos da política de viagens corporativas para responder a uma pergunta.
 
@@ -67,6 +70,11 @@ def buscar_chunks(pergunta, config, top_k=None):
         )
 
     chunks_encontrados.sort(key=lambda item: item.similaridade, reverse=True)
+    logger.info(
+        "Busca semântica Top-%d -> %s",
+        k,
+        [(c.chunk_id, round(c.similaridade, 3)) for c in chunks_encontrados],
+    )
     return chunks_encontrados
 
 
@@ -155,4 +163,11 @@ def reordenar_chunks(pergunta, chunks, config, top_n=None):
         if (chunk.nota_rerank or 0.0) >= config.rerank_min_score
     ][:limite]
 
+    logger.info(
+        "Reranking -> notas=%s | selecionados(min=%.1f, top_n=%d)=%s",
+        [(c.chunk_id, c.nota_rerank) for c in chunks_avaliados],
+        config.rerank_min_score,
+        limite,
+        [c.chunk_id for c in selecionados],
+    )
     return chunks_avaliados, selecionados

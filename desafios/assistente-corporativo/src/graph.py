@@ -3,8 +3,12 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from src.generation import gerar_resposta
+from src.guardrails import RESPOSTA_BLOQUEIO_GUARDRAIL, validar_pergunta_entrada
+from src.logging_config import obter_logger
 from src.retrieval import buscar_chunks, reordenar_chunks
 from src.schemas import Chunk
+
+logger = obter_logger("graph")
 
 
 class EstadoRAG(TypedDict, total=False):
@@ -82,10 +86,24 @@ def criar_grafo_rag(config):
 
 
 def consultar_assistente(pergunta, config, top_k=None, rerank_top_n=None, usar_rerank=None):
-    """Executa uma pergunta completa no grafo LangGraph e retorna o estado final."""
+    """Valida guardrails de entrada e executa uma pergunta completa no grafo LangGraph."""
+    permitida, pergunta_limpa, motivo = validar_pergunta_entrada(pergunta)
+    if not permitida:
+        logger.warning("Guardrail de entrada bloqueou pergunta | motivo=%s", motivo)
+        return {
+            "pergunta": pergunta_limpa,
+            "chunks_recuperados": [],
+            "chunks_rerankeados": [],
+            "chunks_selecionados": [],
+            "contexto": "",
+            "resposta": RESPOSTA_BLOQUEIO_GUARDRAIL,
+            "fontes": [],
+            "bloqueado_guardrail": True,
+        }
+
     app = criar_grafo_rag(config)
     estado_inicial = {
-        "pergunta": pergunta,
+        "pergunta": pergunta_limpa,
         "top_k": top_k if top_k is not None else config.top_k,
         "rerank_top_n": rerank_top_n if rerank_top_n is not None else config.rerank_top_n,
         "usar_rerank": usar_rerank if usar_rerank is not None else config.use_rerank,

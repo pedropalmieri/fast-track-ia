@@ -5,7 +5,10 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+from src.logging_config import obter_logger
+
 TITULO_PADRAO = "Nova conversa"
+logger = obter_logger("database")
 
 
 def _agora_iso():
@@ -72,6 +75,7 @@ def criar_conversa(caminho_banco, usuario="pedropalmieri", titulo=None):
             (conversation_id, usuario, titulo_limpo, agora, agora),
         )
 
+    logger.info("Conversa criada | id=%s | usuario=%s", conversation_id, usuario)
     return {
         "conversation_id": conversation_id,
         "usuario": usuario,
@@ -202,6 +206,12 @@ def salvar_mensagem(
             (novo_titulo, agora, conversation_id),
         )
 
+    logger.info(
+        "Mensagem salva | conversa=%s | autor=%s | fontes=%s",
+        conversation_id,
+        autor,
+        fontes_lista,
+    )
     return {
         "id": msg_id,
         "conversation_id": conversation_id,
@@ -219,4 +229,7 @@ def excluir_conversa(caminho_banco, conversation_id):
     inicializar_banco(caminho_banco)
     with _conectar(caminho_banco) as conn:
         cursor = conn.execute("DELETE FROM conversas WHERE id = ?", (conversation_id,))
-        return cursor.rowcount > 0
+        removida = cursor.rowcount > 0
+    if removida:
+        logger.info("Conversa removida | id=%s", conversation_id)
+    return removida

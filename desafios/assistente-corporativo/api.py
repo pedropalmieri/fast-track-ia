@@ -1,11 +1,14 @@
+import re
 import sys
+import time
+import uuid
 from dataclasses import asdict
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -23,20 +26,25 @@ from src.database import (
     salvar_mensagem,
 )
 from src.graph import consultar_assistente
+from src.guardrails import MAX_PERGUNTA_CHARS
 from src.indexing import (
     abrir_colecao_chroma,
     indexar_chunks,
     inspecionar_indice,
     limpar_indice,
 )
+from src.logging_config import obter_logger
+
+logger = obter_logger("api")
+REGEX_ID_SEGURO = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 
 app = FastAPI(
     title="Assistente Corporativo - Política de Viagens e Reembolsos",
     description=(
-        "API REST do sistema RAG com LangGraph, Google Gemini, ChromaDB e histórico de conversas em SQLite. "
-        "Use a seção **Indexação** para consultar e indexar os chunks direto pelo Swagger ou Postman."
+        "API REST do sistema RAG com LangGraph, Google Gemini, ChromaDB, histórico de conversas em SQLite, "
+        "logs estruturados e guardrails. Use a seção **Indexação** para consultar e indexar os chunks direto pelo Swagger ou Postman."
     ),
-    version="1.2.0",
+    version="1.3.0",
 )
 
 # Libera CORS para facilitar testes locais via front-end ou ferramentas externas.
@@ -48,8 +56,49 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def registrar_requisicoes(request: Request, call_next):
+    """Registra toda requisição HTTP com request_id, status e tempo de resposta."""
+    request_id = uuid.uuid4().hex[:8]
+    inicio = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        duracao_ms = (time.perf_counter() - inicio) * 1000
+        logger.exception(
+            "[req=%s] %s %s -> 500 (%.1f ms)",
+            request_id,
+            request.method,
+            request.url.path,
+            duracao_ms,
+        )
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Erro interno inesperado ao processar a requisição."},
+            headers={"X-Request-ID": request_id},
+        )
+
+    duracao_ms = (time.perf_counter() - inicio) * 1000
+    response.headers["X-Request-ID"] = request_id
+    logger.info(
+        "[req=%s] %s %s -> %d (%.1f ms)",
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        duracao_ms,
+    )
+    return response
+
+
 if PASTA_FRONTEND.exists():
     app.mount("/static", StaticFiles(directory=str(PASTA_FRONTEND)), name="static")
+
+
+def _validar_conversation_id(conversation_id: str):
+    if not REGEX_ID_SEGURO.match(conversation_id):
+        raise HTTPException(status_code=400, detail="Formato de conversation_id inválido.")
 
 
 @app.get("/", include_in_schema=False)
@@ -59,7 +108,12 @@ def frontend_chat():
 
 
 class PerguntaRequest(BaseModel):
-    pergunta: str = Field(..., min_length=1, description="Pergunta do colaborador em linguagem natural.")
+    pergunta: str = Field(
+        ...,
+        min_length=1,
+        max_length=MAX_PERGUNTA_CHARS,
+        description="Pergunta do colaborador em linguagem natural (máximo de 1000 caracteres).",
+    )
     top_k: Optional[int] = Field(default=None, ge=1, le=15, description="Quantidade de chunks na busca semântica.")
     top_n: Optional[int] = Field(default=None, ge=1, le=15, description="Máximo de chunks após o reranking.")
     usar_rerank: Optional[bool] = Field(default=None, description="Liga ou desliga o reranking nesta consulta.")
@@ -70,8 +124,8 @@ class IndexacaoRequest(BaseModel):
 
 
 class CriarConversaRequest(BaseModel):
-    titulo: Optional[str] = Field(default=None, description="Título opcional para a conversa.")
-    usuario: Optional[str] = Field(default=None, description="Identificador do usuário (padrão: pedropalmieri).")
+    titulo: Optional[str] = Field(default=None, max_length=120, description="Título opcional para a conversa.")
+    usuario: Optional[str] = Field(default=None, max_length=60, description="Identificador do usuário (padrão: pedropalmieri).")
 
 
 @app.get("/health", tags=["Status"], summary="Verificar saúde da API")
@@ -111,9 +165,11 @@ def indexar(body: IndexacaoRequest = IndexacaoRequest()):
         resumo = indexar_chunks(config, limpar=body.reset)
         return {"status": "ok", **resumo}
     except ValueError as erro:
+        logger.warning("Erro de validação na indexação: %s", erro)
         raise HTTPException(status_code=400, detail=str(erro)) from erro
     except Exception as erro:
-        raise HTTPException(status_code=500, detail=f"Erro ao indexar chunks: {erro}") from erro
+        logger.exception("Falha inesperada na indexação.")
+        raise HTTPException(status_code=500, detail="Erro interno ao indexar chunks.") from erro
 
 
 @app.delete("/index", tags=["Indexação"], summary="Limpar coleção do ChromaDB")
@@ -134,7 +190,7 @@ def nova_conversa(body: CriarConversaRequest = CriarConversaRequest()):
 
 @app.get("/conversations", tags=["Conversas"], summary="Listar conversas do usuário")
 def listar_conversas_usuario(
-    usuario: Optional[str] = Query(default=None, description="Filtra pelo usuário (padrão: pedropalmieri).")
+    usuario: Optional[str] = Query(default=None, max_length=60, description="Filtra pelo usuário (padrão: pedropalmieri).")
 ):
     """Lista todas as conversas existentes para o usuário na sessão."""
     config = carregar_config()
@@ -150,6 +206,7 @@ def listar_conversas_usuario(
 @app.get("/conversations/{conversation_id}", tags=["Conversas"], summary="Consultar histórico de uma conversa")
 def detalhar_conversa(conversation_id: str):
     """Retorna os metadados e todas as mensagens salvas de uma conversa específica."""
+    _validar_conversation_id(conversation_id)
     config = carregar_config()
     conversa = obter_conversa(config.chat_db_path, conversation_id)
     if conversa is None:
@@ -159,7 +216,8 @@ def detalhar_conversa(conversation_id: str):
 
 @app.post("/conversations/{conversation_id}/messages", tags=["Conversas"], summary="Enviar pergunta em uma conversa")
 def enviar_mensagem_conversa(conversation_id: str, body: PerguntaRequest):
-    """Envia uma pergunta dentro de uma conversa existente, executa o RAG e salva o histórico."""
+    """Envia uma pergunta dentro de uma conversa existente, executa o RAG com guardrails e salva o histórico."""
+    _validar_conversation_id(conversation_id)
     pergunta = body.pergunta.strip()
     if not pergunta:
         raise HTTPException(status_code=400, detail="A pergunta não pode estar vazia.")
@@ -177,11 +235,14 @@ def enviar_mensagem_conversa(conversation_id: str, body: PerguntaRequest):
             usar_rerank=body.usar_rerank,
         )
     except ValueError as erro:
+        logger.warning("Erro de validação na conversa %s: %s", conversation_id, erro)
         raise HTTPException(status_code=400, detail=str(erro)) from erro
     except RuntimeError as erro:
+        logger.warning("Pré-condição ausente na conversa %s: %s", conversation_id, erro)
         raise HTTPException(status_code=409, detail=str(erro)) from erro
     except Exception as erro:
-        raise HTTPException(status_code=500, detail=f"Erro ao processar a pergunta: {erro}") from erro
+        logger.exception("Falha inesperada na conversa %s.", conversation_id)
+        raise HTTPException(status_code=500, detail="Erro interno ao processar a pergunta.") from erro
 
     recuperados = [asdict(c) for c in estado.get("chunks_recuperados", [])]
     rerankeados = [asdict(c) for c in estado.get("chunks_rerankeados", [])]
@@ -210,6 +271,7 @@ def enviar_mensagem_conversa(conversation_id: str, body: PerguntaRequest):
         "pergunta": pergunta,
         "resposta": resposta,
         "fontes": fontes,
+        "bloqueado_guardrail": bool(estado.get("bloqueado_guardrail", False)),
         "mensagem_usuario": msg_usuario,
         "mensagem_assistente": msg_assistente,
         "chunks_recuperados": recuperados,
@@ -221,6 +283,7 @@ def enviar_mensagem_conversa(conversation_id: str, body: PerguntaRequest):
 @app.delete("/conversations/{conversation_id}", tags=["Conversas"], summary="Excluir conversa")
 def remover_conversa(conversation_id: str):
     """Remove uma conversa e todo o seu histórico do SQLite."""
+    _validar_conversation_id(conversation_id)
     config = carregar_config()
     removida = excluir_conversa(config.chat_db_path, conversation_id)
     if not removida:
@@ -230,7 +293,7 @@ def remover_conversa(conversation_id: str):
 
 @app.post("/ask", tags=["Consultas"], summary="Fazer pergunta avulsa (sem histórico)")
 def perguntar(body: PerguntaRequest):
-    """Faz uma pergunta avulsa (sem salvar em conversa) e retorna resposta e fontes."""
+    """Faz uma pergunta avulsa (sem salvar em conversa) com guardrails e retorna resposta e fontes."""
     pergunta = body.pergunta.strip()
     if not pergunta:
         raise HTTPException(status_code=400, detail="A pergunta não pode estar vazia.")
@@ -245,16 +308,20 @@ def perguntar(body: PerguntaRequest):
             usar_rerank=body.usar_rerank,
         )
     except ValueError as erro:
+        logger.warning("Erro de validação em /ask: %s", erro)
         raise HTTPException(status_code=400, detail=str(erro)) from erro
     except RuntimeError as erro:
+        logger.warning("Pré-condição ausente em /ask: %s", erro)
         raise HTTPException(status_code=409, detail=str(erro)) from erro
     except Exception as erro:
-        raise HTTPException(status_code=500, detail=f"Erro ao processar a pergunta: {erro}") from erro
+        logger.exception("Falha inesperada em /ask.")
+        raise HTTPException(status_code=500, detail="Erro interno ao processar a pergunta.") from erro
 
     return {
         "pergunta": pergunta,
         "resposta": estado.get("resposta", ""),
         "fontes": estado.get("fontes", []),
+        "bloqueado_guardrail": bool(estado.get("bloqueado_guardrail", False)),
         "chunks_recuperados": [asdict(c) for c in estado.get("chunks_recuperados", [])],
         "chunks_rerankeados": [asdict(c) for c in estado.get("chunks_rerankeados", [])],
         "chunks_selecionados": [asdict(c) for c in estado.get("chunks_selecionados", [])],

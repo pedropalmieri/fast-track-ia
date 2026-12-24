@@ -1,6 +1,11 @@
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
+from src.guardrails import validar_resposta_saida
+from src.logging_config import obter_logger
+
+logger = obter_logger("generation")
+
 RESPOSTA_SEM_CONTEXTO = (
     "A documentação disponibilizada sobre a Política de Viagens Corporativas "
     "não contém informações suficientes para responder a esta pergunta."
@@ -49,6 +54,7 @@ def gerar_resposta(pergunta, chunks, config):
     """
     # Se nenhum chunk passou no filtro, já devolve a mensagem padrão sem chamar o LLM.
     if not chunks:
+        logger.info("Geração pulada (0 chunks selecionados) -> aplicando fallback RF07.")
         return "", RESPOSTA_SEM_CONTEXTO, []
 
     contexto = montar_contexto(chunks)
@@ -76,5 +82,7 @@ def gerar_resposta(pergunta, chunks, config):
             HumanMessage(content=mensagem_usuario),
         ]
     )
-    resposta = _extrair_texto(retorno.content)
+    resposta_bruta = _extrair_texto(retorno.content)
+    resposta = validar_resposta_saida(resposta_bruta, fontes, RESPOSTA_SEM_CONTEXTO)
+    logger.info("Resposta gerada com sucesso | fontes=%s | tamanho=%d chars", fontes, len(resposta))
     return contexto, resposta, fontes

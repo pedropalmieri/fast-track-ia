@@ -4,7 +4,10 @@ import chromadb
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 from src.config import Config
+from src.logging_config import obter_logger
 from src.schemas import Chunk
+
+logger = obter_logger("indexing")
 
 
 def extrair_metadados_arquivo(caminho):
@@ -99,13 +102,21 @@ def indexar_chunks(config, limpar=False):
         ],
     )
 
-    return {
+    resumo = {
         "total_chunks": len(chunks),
         "dimensao_embedding": len(vetores[0]) if vetores else 0,
         "modelo_embedding": config.embedding_model,
         "colecao": config.collection_name,
         "pasta_chroma": str(config.chroma_dir),
     }
+    logger.info(
+        "Indexação concluída: %d chunks (%d dimensões) | coleção=%s | reset=%s",
+        resumo["total_chunks"],
+        resumo["dimensao_embedding"],
+        resumo["colecao"],
+        limpar,
+    )
+    return resumo
 
 
 def inspecionar_indice(config, incluir_texto=False):
@@ -151,6 +162,7 @@ def inspecionar_indice(config, incluir_texto=False):
 def limpar_indice(config):
     """Remove todos os registros da coleção do ChromaDB para permitir reindexação do zero."""
     colecao = abrir_colecao_chroma(config, limpar=True)
+    logger.info("Coleção '%s' limpa no ChromaDB.", config.collection_name)
     return {
         "colecao": config.collection_name,
         "total_chunks_indexados": colecao.count(),
