@@ -36,7 +36,8 @@ Escolhi usar **React 18** carregado diretamente em [index.html](index.html) com 
   - histórico de mensagens da conversa aberta (`mensagens`);
   - controles de `Top-K` (`3`, `5` ou `8`) e `Reranking ativo (RF04)`;
   - status da base (`chunks_indexados` e modelo Gemini) e botão **"Indexar base"** quando o ChromaDB está zerado;
-  - botão para copiar o `conversation_id` ativo para a área de transferência (prático para colar direto no Postman ou Swagger).
+  - botão para copiar o `conversation_id` ativo para a área de transferência (prático para colar direto no Postman ou Swagger);
+  - botão **"Qualidade do RAG"** no rodapé da barra lateral, que consulta `GET /evaluation/latest` e abre o painel com o status de sincronização do ChromaDB (`precisa_reindexar`), os indicadores do scorecard (`Recall@5`, `Top-1`, `Redução de ruído`, `Fatos`, `Juiz LLM`), recomendações automáticas e o resumo das 9 perguntas avaliadas.
 
 ---
 
@@ -58,6 +59,8 @@ Escolhi usar **React 18** carregado diretamente em [index.html](index.html) com 
    - chama `DELETE /conversations/{conversation_id}` e remove a conversa da barra lateral e do SQLite.
 6. **Se o ChromaDB estiver vazio (`0/15 chunks`):**
    - aparece o botão **"Indexar base"** no topo; ao clicar, ele chama `POST /index` com `{"reset": true}` e atualiza o selo para `15/15 chunks`.
+7. **Ao clicar em "Qualidade do RAG" na barra lateral:**
+   - chama `GET /evaluation/latest` e abre o modal com a saúde do índice no ChromaDB, as métricas do último scorecard (`evaluate.py`) e a tabela das 9 perguntas oficiais.
 
 ---
 

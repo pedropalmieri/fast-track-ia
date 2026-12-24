@@ -284,6 +284,11 @@ Mantida para testes rápidos no Postman quando você não precisa salvar histór
 
 ---
 
+### 11) `GET /evaluation/latest` — Scorecard de qualidade e evolução do RAG
+Retorna o diagnóstico ao vivo do índice ChromaDB (incluindo `precisa_reindexar` e `chunks_alterados`), o último scorecard das 9 perguntas (`Recall@K`, `Top-1`, redução de ruído, cobertura de fatos, notas de Fidelidade/Coerência/Completude do Juiz LLM e recomendações automáticas), o resumo de cada pergunta e o histórico de execuções (`historico_avaliacoes.json`). Consumida pelo botão **"Qualidade do RAG"** no chat React.
+
+---
+
 ## 4. Exemplo rápido de validação no Swagger (`/docs`), Postman ou `curl`
 
 No **Swagger** (`http://localhost:8000/docs`), as rotas ficam organizadas em quatro seções: **Status**, **Indexação**, **Conversas** e **Consultas**. Um roteiro simples para apresentar o experimento:

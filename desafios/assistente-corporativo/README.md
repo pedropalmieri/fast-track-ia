@@ -5,6 +5,7 @@
 - **Enunciado original:** [ENUNCIADO.md](ENUNCIADO.md)
 - **Desenho do fluxo, arquitetura e bancos de dados:** [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md)
 - **Contrato da API REST (Swagger / Postman):** [CONTRATO_API.md](CONTRATO_API.md)
+- **Qualidade, métricas e evolução do RAG:** [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md)
 - **Documentação do front-end em React:** [frontend/README.md](frontend/README.md)
 - **Guia passo a passo completo (criação, bancos, Gemini e testes):** [PASSO_A_PASSO.md](PASSO_A_PASSO.md)
 - **Evidências dos testes reais:** [evidencias_testes.md](evidencias_testes.md)
@@ -107,8 +108,9 @@ desafios/assistente-corporativo/
 │   ├── graph.py             # Define EstadoRAG e compila o grafo no LangGraph
 │   ├── database.py          # Persistência simples de conversas e mensagens no SQLite
 │   ├── guardrails.py        # Guardrails de entrada (injection/tamanho) e saída (fontes/segredos)
+│   ├── quality.py           # Métricas de RAG (Recall@K, Top-1, fatos, Juiz LLM e scorecard)
 │   └── logging_config.py    # Logs estruturados no terminal e em logs/assistente.log
-├── tests/                   # 50 testes automatizados com unittest (ver tests/README.md)
+├── tests/                   # 55 testes automatizados com unittest (ver tests/README.md)
 ├── frontend/                # Interface web de chat em React com múltiplas conversas (ver frontend/README.md)
 │   ├── index.html           # Página principal do chat (React 18)
 │   ├── app.js               # Barra lateral de conversas, chat, sugestões e rastreio do RAG
@@ -117,13 +119,15 @@ desafios/assistente-corporativo/
 ├── api.py                   # API REST com FastAPI (/health, /index, /ask, /conversations e /)
 ├── main.py                  # Entrada de terminal: indexar, perguntar ou abrir chat
 ├── evaluate.py              # Roda as 9 perguntas do enunciado e gera evidências
-├── evidencias_testes.md     # Relatório em Markdown da execução real das 9 perguntas
-├── evidencias_testes.json   # Saída estruturada em JSON da mesma execução
+├── evidencias_testes.md     # Relatório em Markdown com scorecard e detalhes das 9 perguntas
+├── evidencias_testes.json   # Saída estruturada em JSON (scorecard + resultados)
+├── historico_avaliacoes.json# Histórico de rodadas para acompanhar evolução das métricas
 ├── .env.example             # Modelo de configuração de variáveis de ambiente
 ├── requirements.txt         # Bibliotecas Python necessárias para este desafio
 ├── ENUNCIADO.md             # Cópia do enunciado original do desafio
 ├── ARQUITETURA_E_FLUXO.md   # Desenho do fluxo completo (Mermaid) e guia de indexação
-├── CONTRATO_API.md          # Contrato das rotas REST (/conversations) e integração com React
+├── CONTRATO_API.md          # Contrato das rotas REST (/index, /conversations, /evaluation)
+├── QUALIDADE_E_AVALIACAO.md # Guia de métricas, detecção de reindexação e evolução do RAG
 ├── PASSO_A_PASSO.md         # Guia detalhado: criação, ChromaDB, validação do Gemini e testes
 └── README.md                # Esta documentação
 ```
@@ -131,7 +135,8 @@ desafios/assistente-corporativo/
 Para detalhes internos de cada parte do projeto, consulte também:
 - [src/README.md](src/README.md) — documentação técnica dos módulos em `src/` (incluindo ChromaDB e SQLite)
 - [frontend/README.md](frontend/README.md) — documentação do front-end em React e sua integração com a API
-- [tests/README.md](tests/README.md) — guia dos 50 testes automatizados em `tests/`
+- [tests/README.md](tests/README.md) — guia dos 55 testes automatizados em `tests/`
+- [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md) — como medir a saúde do índice, métricas do RAG e evolução das respostas
 - [CONTRATO_API.md](CONTRATO_API.md) — contrato completo das 10 rotas REST para Swagger e Postman
 - [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md) — diagramas Mermaid de fluxo, sequência e dos dois bancos de dados
 - [PASSO_A_PASSO.md](PASSO_A_PASSO.md) — roteiro de ponta a ponta (criação, validação do Gemini, bancos e testes)
@@ -189,7 +194,7 @@ cd desafios/assistente-corporativo
 
 | Comando | O que faz | Quando executar |
 |---|---|---|
-| `python -m unittest discover -s tests -v` | Roda os **50 testes automatizados** offline (usando mocks, sem gastar API) | Sempre que alterar algum código ou quiser validar a instalação antes de usar a API |
+| `python -m unittest discover -s tests -v` | Roda os **55 testes automatizados** offline (usando mocks, sem gastar API) | Sempre que alterar algum código ou quiser validar a instalação antes de usar a API |
 | `python main.py --index --reset` | Limpa a coleção anterior, gera embeddings dos 15 chunks e grava no `chroma_db/` | **Obrigatório na 1ª vez** (ou sempre que algum arquivo de `chunks/` ou o modelo de embedding mudar) |
 | `python main.py --ask "Sua pergunta" --top-k 5` | Executa uma única pergunta e mostra busca semântica, notas de reranking, fontes e resposta | Para testar dúvidas pontuais ou experimentar diferentes valores de `--top-k` e `--top-n` |
 | `python main.py --ask "Sua pergunta" --no-rerank` | Faz a mesma consulta desligando o nó de reranking | Para comparar na prática o efeito do reranking na seleção dos trechos |
@@ -263,8 +268,8 @@ python evaluate.py
 
 ## 8. Resultados dos testes
 
-- **Testes automatizados (`unittest`):** **50/50 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `database`, `guardrails`, `main`, `evaluate` e `api`.
-- **Avaliação oficial das 9 perguntas (`evaluate.py`):** **9/9 acertos** tanto na busca semântica `Top-K` quanto após o reranking/filtro. Os resultados completos estão em [evidencias_testes.md](evidencias_testes.md) e [evidencias_testes.json](evidencias_testes.json):
+- **Testes automatizados (`unittest`):** **55/55 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `database`, `guardrails`, `quality`, `main`, `evaluate` e `api`.
+- **Avaliação oficial das 9 perguntas (`evaluate.py`):** status **`SAUDÁVEL`** com **Recall@5 = 100%**, **Top-1 = 100%**, **redução de ruído = 62,2%**, **cobertura de fatos = 100%** e **nota média do Juiz LLM = 10.0/10** (detalhes em [evidencias_testes.md](evidencias_testes.md) e [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md)):
   - Recuperação direta (perguntas 1, 4 e 9): encontrou os chunks exatos (`006`, `004`, `011`) com nota `10.0/10`.
   - Múltiplos chunks (pergunta 3): selecionou `Chunk 005` e `Chunk 006` juntos (`10.0/10` nos dois).
   - Cálculos e prazos derivados das regras (perguntas 2, 5 e 6): respondeu corretamente 5 dias úteis (segunda-feira seguinte, ressalvando feriados), adiantamento máximo de R$ 2.800,00 (70% de R$ 4.000,00) e devolução de R$ 600,00 em até 5 dias úteis.

@@ -13,7 +13,7 @@ Repositório com os estudos, checkpoints e desafios práticos da trilha de Intel
 |---|---|---|---|---|
 | **Checkpoint 01 — Monitoramento da Fauna** | `checkpoints/01-monitoramento-da-fauna/` | Limpa 5.000 registros JSON de câmeras de fauna e gera relatório em Markdown | `python checkpoints/01-monitoramento-da-fauna/analise_fauna.py` | [README](checkpoints/01-monitoramento-da-fauna/README.md) |
 | **Desafio 1 — Análise de Crédito (CredAIR)** | `desafios/analise-credito/` | Limpeza, EDA, engenharia de atributos e classificação com Regressão Logística em notebook | `cd desafios/analise-credito && jupyter lab analise_credito.ipynb` | [Enunciado](desafios/analise-credito/README.md) |
-| **Desafio 2 — Assistente Corporativo (RAG)** | `desafios/assistente-corporativo/` | Assistente RAG com LangGraph, Gemini, ChromaDB, SQLite, API FastAPI, chat em React, logs, guardrails e 50 testes | `cd desafios/assistente-corporativo && uvicorn api:app --reload` | [README](desafios/assistente-corporativo/README.md) |
+| **Desafio 2 — Assistente Corporativo (RAG)** | `desafios/assistente-corporativo/` | Assistente RAG com LangGraph, Gemini, ChromaDB, SQLite, API FastAPI, chat em React, logs, guardrails, painel de qualidade e 55 testes | `cd desafios/assistente-corporativo && uvicorn api:app --reload` | [README](desafios/assistente-corporativo/README.md) |
 
 ---
 
@@ -36,7 +36,7 @@ fast-track-ia/
 │   └── assistente-corporativo/
 │       ├── chunks/                          # 15 arquivos .txt da política de viagens
 │       ├── src/                             # Módulos do RAG e LangGraph (ver src/README.md)
-│       ├── tests/                           # 50 testes automatizados (ver tests/README.md)
+│       ├── tests/                           # 55 testes automatizados (ver tests/README.md)
 │       ├── frontend/                        # Interface web de chat em React com conversas (ver frontend/README.md)
 │       ├── api.py                           # API REST com FastAPI (/index/*, /conversations/*, /ask e /docs)
 │       ├── main.py                          # CLI: indexação, pergunta única e chat
@@ -124,7 +124,7 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
   ```bash
   cd desafios/assistente-corporativo
 
-  # 1) Testes automatizados offline (sempre que mudar o código — 50 testes)
+  # 1) Testes automatizados offline (sempre que mudar o código — 55 testes)
   python -m unittest discover -s tests -v
 
   # 2) Indexação no ChromaDB (obrigatório na 1ª vez ou se mudar chunks/)
@@ -145,7 +145,8 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
 - **Guias detalhados do Desafio 2:**
   - Guia geral e escolhas técnicas: [desafios/assistente-corporativo/README.md](desafios/assistente-corporativo/README.md)
   - Desenho do fluxo, arquitetura e bancos de dados (`ChromaDB` + `SQLite`): [desafios/assistente-corporativo/ARQUITETURA_E_FLUXO.md](desafios/assistente-corporativo/ARQUITETURA_E_FLUXO.md)
-  - Contrato da API REST (`/index/*`, `/conversations/*`, `/ask`) e integração com React: [desafios/assistente-corporativo/CONTRATO_API.md](desafios/assistente-corporativo/CONTRATO_API.md)
+  - Contrato da API REST (`/index/*`, `/conversations/*`, `/evaluation/latest`, `/ask`): [desafios/assistente-corporativo/CONTRATO_API.md](desafios/assistente-corporativo/CONTRATO_API.md)
+  - Qualidade, métricas (Recall@K, Top-1, Juiz LLM) e evolução do RAG: [desafios/assistente-corporativo/QUALIDADE_E_AVALIACAO.md](desafios/assistente-corporativo/QUALIDADE_E_AVALIACAO.md)
   - Passo a passo completo (criação, bancos, validação do Gemini e testes): [desafios/assistente-corporativo/PASSO_A_PASSO.md](desafios/assistente-corporativo/PASSO_A_PASSO.md)
   - Documentação do front-end em React (`frontend/`): [desafios/assistente-corporativo/frontend/README.md](desafios/assistente-corporativo/frontend/README.md)
   - Módulos em `src/`: [desafios/assistente-corporativo/src/README.md](desafios/assistente-corporativo/src/README.md)

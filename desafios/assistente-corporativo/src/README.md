@@ -8,13 +8,14 @@ Esta pasta separa cada responsabilidade do sistema RAG em um arquivo pequeno par
 |---|---|---|
 | [config.py](config.py) | Lê variáveis de ambiente do `.env` (ou padrões) e valida configurações antes de chamar a API | `Config`, `carregar_config()`, `Config.exigir_api_key()` |
 | [schemas.py](schemas.py) | Define as estruturas de dados trocadas entre os módulos e o formato JSON esperado do reranker | `Chunk`, `AvaliacaoChunk`, `ResultadoRerank` |
-| [indexing.py](indexing.py) | Lê os 15 arquivos de `chunks/`, extrai `chunk_id` e `titulo` do nome do arquivo, gera embeddings e grava no ChromaDB | `extrair_metadados_arquivo()`, `carregar_chunks()`, `abrir_colecao_chroma()`, `indexar_chunks()` |
+| [indexing.py](indexing.py) | Lê os 15 arquivos de `chunks/`, extrai `chunk_id` e `titulo`, gera embeddings no ChromaDB e detecta quando há arquivos novos/alterados que precisam de reindexação | `extrair_metadados_arquivo()`, `carregar_chunks()`, `abrir_colecao_chroma()`, `inspecionar_indice()`, `indexar_chunks()` |
 | [retrieval.py](retrieval.py) | Executa busca semântica `Top-K` no ChromaDB e aplica o reranking com notas `0–10` via Gemini | `buscar_chunks()`, `reordenar_chunks()` |
 | [generation.py](generation.py) | Monta o contexto rastreável por chunk, aplica o prompt estrito (RF06) e devolve a resposta padrão quando não há contexto (RF07) | `montar_contexto()`, `gerar_resposta()`, `RESPOSTA_SEM_CONTEXTO` |
 | [graph.py](graph.py) | Organiza o fluxo completo em um `StateGraph` do LangGraph (`START -> retrieve -> rerank -> generate -> END`) | `EstadoRAG`, `criar_grafo_rag()`, `consultar_assistente()` |
 | [database.py](database.py) | Grava e consulta conversas e mensagens por `conversation_id` em SQLite local (`chat_history.db`) | `inicializar_banco()`, `criar_conversa()`, `listar_conversas()`, `obter_conversa()`, `salvar_mensagem()`, `excluir_conversa()` |
 | [guardrails.py](guardrails.py) | Valida perguntas na entrada (tamanho máximo e *prompt injection*) e revisa respostas na saída (sem vazamento de chaves e com fontes garantidas) | `validar_pergunta_entrada()`, `validar_resposta_saida()`, `RESPOSTA_BLOQUEIO_GUARDRAIL` |
 | [logging_config.py](logging_config.py) | Configura logs estruturados no terminal e em `logs/assistente.log` | `configurar_logs()`, `obter_logger()` |
+| [quality.py](quality.py) | Avalia a qualidade das respostas do RAG: confere fatos esperados, aplica o Juiz LLM (`fidelidade`, `coerencia`, `completude`) e gera o scorecard (`SAUDÁVEL` / `ATENÇÃO` / `CRÍTICO`) com recomendações | `verificar_fatos_resposta()`, `avaliar_resposta_juiz()`, `calcular_scorecard_rag()`, `NotaQualidade` |
 
 ## Ordem de chamada em uma consulta
 
