@@ -2,56 +2,104 @@ const { useState, useEffect, useRef } = React;
 const h = React.createElement;
 
 const EXEMPLOS = [
-  "Qual é o limite diário de reembolso para despesas com alimentação?",
-  "Quais são os limites financeiros para hospedagem e alimentação?",
-  "Vou gastar R$ 4.000,00. Qual o valor máximo de adiantamento?",
-  "Posso levar um acompanhante durante a viagem corporativa?",
+  {
+    tag: "Pergunta direta",
+    texto: "Qual é o limite diário de reembolso para despesas com alimentação?",
+  },
+  {
+    tag: "Múltiplos chunks",
+    texto: "Quais são os limites financeiros para hospedagem e alimentação durante uma viagem corporativa?",
+  },
+  {
+    tag: "Cálculo de regra",
+    texto: "Vou realizar uma viagem com despesas estimadas em R$ 4.000,00. Qual é o valor máximo que posso solicitar como adiantamento?",
+  },
+  {
+    tag: "Fora da base (RF07)",
+    texto: "A empresa permite que o colaborador leve um acompanhante durante a viagem corporativa?",
+  },
 ];
 
-function Mensagem({ item }) {
-  const classe =
-    item.autor === "usuario"
-      ? "msg msg-user"
-      : item.erro
-      ? "msg msg-bot msg-error"
-      : "msg msg-bot";
+// Renderiza **negrito** de forma segura sem usar innerHTML.
+function renderTextoFormatado(texto) {
+  const partes = String(texto || "").split(/(\*\*[^*]+\*\*)/g);
+  return partes.map((parte, idx) => {
+    if (parte.startsWith("**") && parte.endsWith("**") && parte.length > 4) {
+      return h("strong", { key: idx }, parte.slice(2, -2));
+    }
+    return parte;
+  });
+}
 
+function Mensagem({ item }) {
+  const ehUsuario = item.autor === "usuario";
   const fontes = item.fontes || [];
   const rerankeados = item.chunks_rerankeados || [];
 
   return h(
     "div",
-    { className: classe },
-    h("div", null, item.conteudo),
-    fontes.length > 0 &&
-      h(
-        "div",
-        { className: "sources" },
-        fontes.map((id) =>
-          h("span", { key: id, className: "source-tag" }, `Chunk ${id}`)
-        )
-      ),
-    rerankeados.length > 0 &&
-      h(
-        "details",
-        { className: "details" },
-        h("summary", null, `Ver chunks avaliados (${rerankeados.length})`),
+    { className: ehUsuario ? "msg-row msg-row-user" : "msg-row" },
+    h(
+      "div",
+      { className: ehUsuario ? "avatar avatar-user" : "avatar avatar-bot" },
+      ehUsuario ? "PP" : "IA"
+    ),
+    h(
+      "div",
+      {
+        className: ehUsuario
+          ? "bubble bubble-user"
+          : item.erro
+          ? "bubble bubble-bot bubble-error"
+          : "bubble bubble-bot",
+      },
+      h("div", null, renderTextoFormatado(item.conteudo)),
+      (fontes.length > 0 || rerankeados.length > 0) &&
         h(
-          "ul",
-          { className: "chunk-list" },
-          rerankeados.map((c) => {
-            const nota =
-              c.nota_rerank !== null && c.nota_rerank !== undefined
-                ? ` | nota ${c.nota_rerank.toFixed(1)}/10`
-                : "";
-            return h(
-              "li",
-              { key: c.chunk_id },
-              `Chunk ${c.chunk_id} (${c.titulo}) — sim. ${c.similaridade.toFixed(2)}${nota}`
-            );
-          })
+          "div",
+          { className: "msg-footer" },
+          fontes.length > 0 &&
+            h(
+              "div",
+              { className: "sources" },
+              h("span", { className: "sources-label" }, "Fontes:"),
+              fontes.map((id) =>
+                h("span", { key: id, className: "source-tag" }, `Chunk ${id}`)
+              )
+            ),
+          rerankeados.length > 0 &&
+            h(
+              "details",
+              { className: "details" },
+              h(
+                "summary",
+                null,
+                `Ver rastreio do RAG (${rerankeados.length} chunks avaliados)`
+              ),
+              h(
+                "ul",
+                { className: "chunk-list" },
+                rerankeados.map((c) => {
+                  const nota =
+                    c.nota_rerank !== null && c.nota_rerank !== undefined
+                      ? ` · rerank ${c.nota_rerank.toFixed(1)}/10`
+                      : "";
+                  const motivo = c.motivo_rerank ? ` — ${c.motivo_rerank}` : "";
+                  return h(
+                    "li",
+                    { key: c.chunk_id },
+                    h(
+                      "span",
+                      { className: "chunk-score" },
+                      `Chunk ${c.chunk_id} (${c.titulo})`
+                    ),
+                    ` · sim. ${c.similaridade.toFixed(2)}${nota}${motivo}`
+                  );
+                })
+              )
+            )
         )
-      )
+    )
   );
 }
 
@@ -65,7 +113,10 @@ function App() {
   const [usarRerank, setUsarRerank] = useState(true);
   const [status, setStatus] = useState(null);
   const [indexando, setIndexando] = useState(false);
+  const [copiado, setCopiado] = useState(false);
   const fimChatRef = useRef(null);
+
+  const conversaAtiva = conversas.find((c) => c.conversation_id === conversaAtivaId);
 
   async function carregarStatus() {
     try {
@@ -104,7 +155,7 @@ function App() {
         abrirConversa(dados.conversas[0].conversation_id);
       }
     } catch {
-      // Mantém estado atual caso a API ainda esteja iniciando.
+      // Aguarda API ficar disponível.
     }
   }
 
@@ -154,6 +205,14 @@ function App() {
     }
   }
 
+  function copiarConversationId() {
+    if (!conversaAtivaId || !navigator.clipboard) return;
+    navigator.clipboard.writeText(conversaAtivaId).then(() => {
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 1500);
+    });
+  }
+
   useEffect(() => {
     carregarStatus();
     carregarConversas(true);
@@ -173,7 +232,6 @@ function App() {
     setCarregando(true);
 
     try {
-      // Se ainda não existe conversa ativa, cria uma automaticamente antes de enviar.
       let idAtual = conversaAtivaId;
       if (!idAtual) {
         idAtual = await criarNovaConversa();
@@ -207,7 +265,6 @@ function App() {
         },
       ]);
 
-      // Atualiza lista lateral com o novo título e contador de mensagens.
       carregarConversas(false);
     } catch (erro) {
       setMensagens((prev) => [
@@ -227,28 +284,37 @@ function App() {
   return h(
     "div",
     { className: "layout" },
+
+    /* Barra lateral */
     h(
       "aside",
       { className: "sidebar" },
       h(
         "div",
-        { className: "sidebar-top" },
-        h(
-          "button",
-          {
-            type: "button",
-            className: "new-chat-btn",
-            onClick: criarNovaConversa,
-            disabled: carregando,
-          },
-          "+ Nova conversa"
-        ),
-        h(
-          "div",
-          { className: "sidebar-user" },
-          `Sessão: ${status ? status.usuario_padrao : "pedropalmieri"}`
-        )
+        { className: "brand" },
+        h("span", { className: "brand-tag" }, "Fast Track IA · Desafio 2"),
+        h("h2", null, "Assistente Corporativo"),
+        h("p", null, "Política de Viagens e Reembolsos")
       ),
+
+      h(
+        "button",
+        {
+          type: "button",
+          className: "new-chat-btn",
+          onClick: criarNovaConversa,
+          disabled: carregando,
+        },
+        "+ Nova conversa"
+      ),
+
+      h(
+        "div",
+        { className: "sidebar-section-label" },
+        h("span", null, `Conversas (${conversas.length})`),
+        h("span", null, status ? status.usuario_padrao : "pedropalmieri")
+      ),
+
       h(
         "div",
         { className: "conv-list" },
@@ -256,7 +322,7 @@ function App() {
           ? h(
               "div",
               { className: "conv-empty" },
-              "Nenhuma conversa salva ainda. Envie uma pergunta ou clique em + Nova conversa."
+              "Nenhuma conversa ainda. Clique em + Nova conversa ou escolha um exemplo ao lado para começar."
             )
           : conversas.map((conv) =>
               h(
@@ -276,7 +342,7 @@ function App() {
                   h(
                     "div",
                     { className: "conv-meta" },
-                    `${conv.total_mensagens} msg · ${conv.conversation_id}`
+                    `${conv.total_mensagens} msg · #${conv.conversation_id}`
                   )
                 ),
                 h(
@@ -291,38 +357,76 @@ function App() {
                 )
               )
             )
+      ),
+
+      h(
+        "div",
+        { className: "sidebar-footer" },
+        h(
+          "div",
+          { className: "sidebar-links" },
+          h(
+            "a",
+            { className: "sidebar-link", href: "/docs", target: "_blank", rel: "noreferrer" },
+            "Swagger /docs"
+          ),
+          h(
+            "a",
+            {
+              className: "sidebar-link",
+              href: "/index/status",
+              target: "_blank",
+              rel: "noreferrer",
+            },
+            "Status Índice"
+          )
+        ),
+        h("div", { className: "sidebar-stack" }, "RAG · LangGraph · Gemini · ChromaDB")
       )
     ),
 
+    /* Área principal */
     h(
       "div",
-      { className: "app" },
+      { className: "main-area" },
       h(
         "header",
-        { className: "header" },
+        { className: "topbar" },
         h(
           "div",
-          null,
-          h("h1", null, "Assistente Corporativo"),
-          h("p", null, "Política de Viagens Corporativas e Reembolsos (RAG + LangGraph)")
+          { className: "topbar-title" },
+          h("h1", null, conversaAtiva ? conversaAtiva.titulo : "Nova conversa"),
+          h(
+            "p",
+            null,
+            "Respostas fundamentadas exclusivamente na política de viagens corporativas"
+          )
         ),
         h(
           "div",
-          { className: "status-box" },
+          { className: "status-pills" },
           conversaAtivaId &&
             h(
-              "span",
-              { className: "badge badge-id", title: "conversation_id ativo" },
-              `ID: ${conversaAtivaId}`
+              "button",
+              {
+                type: "button",
+                className: "pill pill-id",
+                onClick: copiarConversationId,
+                title: "Clique para copiar o conversation_id e consultar no Postman",
+              },
+              copiado ? "ID copiado!" : `ID: ${conversaAtivaId}`
             ),
           status &&
             h(
               "span",
               {
                 className:
-                  status.chunks_indexados > 0 ? "badge" : "badge badge-warn",
+                  status.chunks_indexados > 0 ? "pill pill-ok" : "pill pill-warn",
               },
-              `${status.chunks_indexados} chunks · ${status.modelo_llm}`
+              h("span", {
+                className: status.chunks_indexados > 0 ? "dot" : "dot dot-warn",
+              }),
+              `${status.chunks_indexados}/15 chunks`
             ),
           status &&
             status.chunks_indexados === 0 &&
@@ -336,95 +440,134 @@ function App() {
               },
               indexando ? "Indexando..." : "Indexar base"
             ),
-          h(
-            "a",
-            { className: "docs-link", href: "/docs", target: "_blank", rel: "noreferrer" },
-            "API Docs"
-          )
-        )
-      ),
-
-      h(
-        "div",
-        { className: "suggestions" },
-        EXEMPLOS.map((ex) =>
-          h(
-            "button",
-            {
-              key: ex,
-              type: "button",
-              className: "suggestion-btn",
-              onClick: () => enviarPergunta(ex),
-              disabled: carregando,
-            },
-            ex
-          )
+          status &&
+            h("span", { className: "pill pill-model" }, status.modelo_llm)
         )
       ),
 
       h(
         "main",
-        { className: "chat-box" },
-        mensagens.length === 0
-          ? h(
+        { className: "chat-scroll" },
+        h(
+          "div",
+          { className: "chat-container" },
+          mensagens.length === 0
+            ? h(
+                "section",
+                { className: "welcome" },
+                h(
+                  "span",
+                  { className: "welcome-badge" },
+                  "Desafio 2 · Assistente Corporativo RAG"
+                ),
+                h("h2", null, "Como posso ajudar com sua viagem corporativa?"),
+                h(
+                  "p",
+                  null,
+                  "Pergunte sobre limites de alimentação e hospedagem, prazos de prestação de contas, adiantamentos, passagens ou exceções. O assistente consulta os 15 chunks indexados no ChromaDB, aplica reranking e cita exatamente as fontes usadas."
+                ),
+                h(
+                  "div",
+                  { className: "examples-grid" },
+                  EXEMPLOS.map((ex) =>
+                    h(
+                      "button",
+                      {
+                        key: ex.texto,
+                        type: "button",
+                        className: "example-card",
+                        onClick: () => enviarPergunta(ex.texto),
+                        disabled: carregando,
+                      },
+                      h("span", { className: "example-tag" }, ex.tag),
+                      h("span", { className: "example-text" }, ex.texto)
+                    )
+                  )
+                )
+              )
+            : mensagens.map((item, idx) => h(Mensagem, { key: item.id || idx, item })),
+
+          carregando &&
+            h(
               "div",
-              { className: "empty-state" },
-              "Faça uma pergunta sobre limites de despesas, prazos, adiantamento ou exceções de viagem. Cada conversa fica salva com seu próprio conversation_id no SQLite."
-            )
-          : mensagens.map((item, idx) => h(Mensagem, { key: item.id || idx, item })),
-        carregando &&
-          h("div", { className: "msg msg-bot" }, "Consultando a política..."),
-        h("div", { ref: fimChatRef })
+              { className: "msg-row" },
+              h("div", { className: "avatar avatar-bot" }, "IA"),
+              h(
+                "div",
+                { className: "bubble bubble-bot" },
+                h(
+                  "div",
+                  { className: "typing" },
+                  h("span", { className: "dots" }, h("span"), h("span"), h("span")),
+                  h("span", null, "Consultando ChromaDB e gerando resposta...")
+                )
+              )
+            ),
+          h("div", { ref: fimChatRef })
+        )
       ),
 
       h(
-        "form",
-        { className: "composer", onSubmit: handleSubmit },
+        "footer",
+        { className: "composer-wrap" },
         h(
-          "div",
-          { className: "controls" },
+          "form",
+          { className: "composer", onSubmit: handleSubmit },
           h(
-            "label",
-            null,
-            "Top-K:",
+            "div",
+            { className: "controls" },
             h(
-              "select",
-              {
-                value: topK,
-                onChange: (e) => setTopK(Number(e.target.value)),
-                disabled: carregando,
-              },
-              h("option", { value: 3 }, "3"),
-              h("option", { value: 5 }, "5"),
-              h("option", { value: 8 }, "8")
-            )
+              "div",
+              { className: "controls-left" },
+              h(
+                "label",
+                null,
+                "Top-K:",
+                h(
+                  "select",
+                  {
+                    value: topK,
+                    onChange: (e) => setTopK(Number(e.target.value)),
+                    disabled: carregando,
+                  },
+                  h("option", { value: 3 }, "3 chunks"),
+                  h("option", { value: 5 }, "5 chunks"),
+                  h("option", { value: 8 }, "8 chunks")
+                )
+              ),
+              h(
+                "label",
+                null,
+                h("input", {
+                  type: "checkbox",
+                  checked: usarRerank,
+                  onChange: (e) => setUsarRerank(e.target.checked),
+                  disabled: carregando,
+                }),
+                "Reranking ativo (RF04)"
+              )
+            ),
+            h("span", { className: "controls-hint" }, "Pressione Enter para enviar")
           ),
           h(
-            "label",
-            null,
+            "div",
+            { className: "input-box" },
             h("input", {
-              type: "checkbox",
-              checked: usarRerank,
-              onChange: (e) => setUsarRerank(e.target.checked),
+              type: "text",
+              placeholder: "Digite sua pergunta sobre a política de viagens e reembolsos...",
+              value: pergunta,
+              onChange: (e) => setPergunta(e.target.value),
               disabled: carregando,
             }),
-            "Usar reranking"
-          )
-        ),
-        h(
-          "div",
-          { className: "input-row" },
-          h("input", {
-            type: "text",
-            placeholder: "Digite sua dúvida sobre a política de viagens...",
-            value: pergunta,
-            onChange: (e) => setPergunta(e.target.value),
-            disabled: carregando,
-          }),
-          h(
-            "button",
-            { type: "submit", disabled: carregando || !pergunta.trim() },
-            carregando ? "Enviando..." : "Enviar"
+            h(
+              "button",
+              {
+                type: "submit",
+                className: "send-btn",
+                disabled: carregando || !pergunta.trim(),
+              },
+              carregando ? "Enviando..." : "Enviar"
+            )
           )
         )
       )
