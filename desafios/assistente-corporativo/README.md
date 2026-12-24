@@ -2,142 +2,208 @@
 
 - **Autor:** Pedro Palmieri (`pedropalmieri`)
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
-- **Enunciado:** [ENUNCIADO.md](ENUNCIADO.md)
-
-Neste desafio da trilha de IA, construí um assistente para responder dúvidas de colaboradores sobre a política fictícia de viagens corporativas e reembolsos. A ideia foi praticar na prática como funciona uma arquitetura **RAG (Retrieval-Augmented Generation)** organizada com **LangGraph**, usando **Google Gemini** e **ChromaDB**.
-
-Procurei manter o código simples e dividido em arquivos pequenos para conseguir entender e testar cada etapa separadamente.
+- **Enunciado original:** [ENUNCIADO.md](ENUNCIADO.md)
+- **Evidências dos testes reais:** [evidencias_testes.md](evidencias_testes.md)
 
 ---
 
-## 1. Entendimento do problema
+## 1. O que foi feito
 
-### O que é RAG e como entra neste caso
-Um modelo de linguagem (LLM) não conhece as regras internas de uma empresa. Se eu mandar uma pergunta direta sobre o valor da diária de alimentação ou o prazo de devolução de adiantamento, o modelo pode chutar um valor ou inventar uma regra.
+Neste desafio da trilha de Inteligência Artificial, construí um assistente virtual para responder dúvidas de colaboradores sobre uma política fictícia de viagens corporativas e reembolsos.
 
-Com **RAG**, o fluxo muda: antes de responder, o sistema procura nos arquivos da política os trechos mais parecidos com a pergunta e envia apenas esses trechos junto com a dúvida para o LLM formular a resposta.
+O assistente usa **RAG (Retrieval-Augmented Generation)** organizado em um grafo do **LangGraph**, com **Google Gemini** (embeddings, reranking e geração de respostas) e **ChromaDB** como banco vetorial local persistente.
+
+### Atendimento aos requisitos do enunciado
+
+| Requisito | Descrição | Onde foi implementado |
+|---|---|---|
+| **RF01** | Gerar embeddings dos chunks e salvar em banco vetorial | [src/indexing.py](src/indexing.py) |
+| **RF02** | Busca semântica com `Top-K` configurável | [src/retrieval.py](src/retrieval.py) (`buscar_chunks`) |
+| **RF03** | Fluxo de recuperação e geração em grafo no LangGraph | [src/graph.py](src/graph.py) (`criar_grafo_rag`) |
+| **RF04** | Etapa de reranking para reordenar chunks por relevância | [src/retrieval.py](src/retrieval.py) (`reordenar_chunks`) |
+| **RF05** | Geração de respostas com LLM usando o contexto recuperado | [src/generation.py](src/generation.py) (`gerar_resposta`) |
+| **RF06** | Responder apenas com base na documentação, sem inventar | `PROMPT_GERACAO` em [src/generation.py](src/generation.py) |
+| **RF07** | Avisar quando não houver informação suficiente na base | Filtro `rerank_min_score` + `RESPOSTA_SEM_CONTEXTO` |
+
+---
+
+## 2. Entendimento do problema
+
+### O que é RAG e por que usar aqui
+Um modelo de linguagem (LLM) não sabe as regras internas de uma empresa específica. Se eu perguntar diretamente qual é o limite de alimentação ou o prazo de devolução de adiantamento, ele pode chutar um número qualquer ou inventar uma regra.
+
+Com **RAG**, o sistema primeiro procura na documentação da empresa os trechos mais parecidos com a pergunta e envia apenas esses trechos como contexto para o LLM montar a resposta.
 
 ### Papel de cada etapa
-- **Indexação (`src/indexing.py`):** lê os 15 arquivos da pasta `chunks/` sem mexer no texto original, extrai o ID e o título pelo nome do arquivo (por exemplo, `006_alimentacao.txt`), gera os embeddings e salva tudo no ChromaDB.
-- **Recuperação e Reranking (`src/retrieval.py`):** transforma a pergunta em embedding, busca os `Top-K` trechos mais próximos no ChromaDB e depois passa por um **reranking (RF04)**, onde o modelo dá uma nota de 0 a 10 para cada trecho e descarta o que não tem relação com a pergunta.
-- **Geração (`src/generation.py`):** monta o texto de contexto com o número de cada chunk e pede ao LLM para responder somente com base nisso. Se não houver contexto suficiente, o assistente avisa que a documentação não traz aquela informação.
+1. **Indexação:** lê os 15 arquivos da pasta `chunks/` sem mexer no texto original, extrai o ID e o título pelo nome do arquivo (por exemplo, `006_alimentacao.txt`), gera os vetores (embeddings) e grava tudo no ChromaDB.
+2. **Recuperação e Reranking:** transforma a pergunta em embedding, busca os `Top-K` chunks mais próximos no ChromaDB e depois pede ao modelo uma nota de `0` a `10` para cada trecho, descartando o que não responde à dúvida.
+3. **Geração:** monta um contexto identificando cada chunk (ex.: `[Chunk 006 - Alimentacao]`) e pede ao LLM para responder somente com base nesse texto.
 
-### Por que fundamentar na documentação e quais são as limitações
-Regras de viagem envolvem valores em reais, prazos em dias úteis e autorizações da diretoria. Uma resposta inventada pode orientar o colaborador errado e gerar problema no reembolso.
+### Por que fundamentar as respostas e quais são as limitações
+Políticas de viagem envolvem dinheiro (limites de diária, adiantamentos), prazos em dias úteis e autorizações da diretoria. Uma resposta inventada orienta o colaborador errado e pode causar rejeição de reembolso.
 
-As principais limitações desta solução são:
-- **Base fechada:** só responde o que está nos 15 chunks. Assuntos fora dessa política (como levar acompanhante ou regras de viagens internacionais) não podem ser respondidos.
-- **Índice estático:** se a política mudar, é preciso rodar a indexação novamente para atualizar o ChromaDB.
-- **Sem integração com sistemas internos:** o assistente não consulta feriados reais, aprovações de gestor nem o financeiro; ele apenas explica o que está escrito na política.
-
----
-
-## 2. Escolhas técnicas
-
-- **Embeddings (`gemini-embedding-001`) e LLM (`gemini-3.5-flash-lite`):** escolhi o Google Gemini porque funciona bem em português e usa uma única chave de API (`GEMINI_API_KEY`) para embeddings, reranking e resposta. Usei `temperature=0.0` para deixar as respostas mais consistentes e fiéis ao texto.
-- **Banco vetorial (`ChromaDB`):** escolhi o ChromaDB local (`PersistentClient`) por ser leve e gravar em disco sem precisar subir Docker ou servidor externo. Usei distância de cosseno (`cosine`) e o próprio `chunk_id` como identificador, assim rodar a indexação de novo atualiza sem duplicar dados.
-- **Reranking (`RF04`):** fiz um reranking simples com saída estruturada (Pydantic), atribuindo nota de 0 a 10 e um motivo curto para cada chunk recuperado. Ele ajuda a manter todos os trechos relevantes quando a pergunta junta dois assuntos (como hospedagem e alimentação) e corta trechos irrelevantes quando a pergunta está fora da base (`RF07`).
-- **Orquestração (`LangGraph`):** usei `StateGraph` com um estado compartilhado (`EstadoRAG`) passando por três nós em ordem:
-  `START -> retrieve -> rerank -> generate -> END`
+Principais limitações que observei:
+- **Base fechada:** o assistente só conhece o conteúdo dos 15 chunks. Assuntos fora disso (como levar acompanhante ou viagem internacional) precisam ser recusados com honestidade.
+- **Reindexação manual:** se algum texto da política mudar, é necessário rodar a indexação de novo para atualizar os vetores no ChromaDB.
+- **Sem consulta a sistemas internos:** ele explica a política, mas não verifica calendário de feriados, saldos reais ou aprovações no sistema financeiro.
 
 ---
 
-## 3. Estrutura dos arquivos
+## 3. Como funciona (passo a passo interno)
+
+Quando o colaborador envia uma pergunta, o fluxo roda nesta ordem dentro do **LangGraph** (`EstadoRAG`):
+
+```mermaid
+flowchart LR
+    A([Pergunta do colaborador]) --> B["1. Nó retrieve<br/>Gera embedding da pergunta e busca<br/>Top-K chunks no ChromaDB"]
+    B --> C["2. Nó rerank<br/>Dá nota 0 a 10 por relevância<br/>e descarta abaixo da nota mínima"]
+    C --> D["3. Nó generate<br/>Monta contexto com fontes e gera<br/>resposta ou avisa falta de contexto"]
+    D --> E([Resposta + Fontes])
+```
+
+1. **Antes das perguntas (Indexação — `main.py --index --reset`):**
+   - `src/indexing.py` lê os 15 arquivos `.txt` em `chunks/` na ordem `001` a `015`.
+   - Envia os textos para `gemini-embedding-001`, que gera vetores de 3072 dimensões.
+   - Salva os vetores, o texto original e os metadados (`chunk_id`, `titulo`, `arquivo`) na pasta local `chroma_db/` usando distância de cosseno (`cosine`) e `upsert` pelo ID (assim não duplica registros se rodar de novo).
+2. **Nó `retrieve` (`src/retrieval.py`):**
+   - Gera o embedding da pergunta com o mesmo modelo `gemini-embedding-001`.
+   - Consulta os `Top-K` (padrão `5`) chunks mais próximos no ChromaDB e converte distância de cosseno em similaridade (`1 - distância`).
+3. **Nó `rerank` (`src/retrieval.py`):**
+   - Envia a pergunta e os `Top-K` trechos ao `gemini-3.5-flash-lite` pedindo saída estruturada em Pydantic (`ResultadoRerank`), com nota `0` a `10` e um motivo curto em português para cada chunk.
+   - Reordena pela maior nota, descarta o que ficou abaixo de `RERANK_MIN_SCORE` (padrão `3.0`) e mantém no máximo `RERANK_TOP_N` (padrão `3`) chunks.
+   - Se a opção `--no-rerank` for usada, este nó apenas pega os `Top-N` primeiros da busca semântica para permitir comparação.
+4. **Nó `generate` (`src/generation.py`):**
+   - Se a lista de chunks selecionados estiver vazia (caso típico de pergunta fora da base, como a pergunta 7 sobre acompanhante), retorna `RESPOSTA_SEM_CONTEXTO` direto, sem nem gastar chamada no LLM.
+   - Se houver chunks válidos, monta o contexto com os IDs e envia ao `gemini-3.5-flash-lite` com `PROMPT_GERACAO`, orientando a responder apenas pelo texto recuperado e citar as fontes ao final.
+
+---
+
+## 4. Escolhas técnicas
+
+- **Google Gemini (`gemini-embedding-001` e `gemini-3.5-flash-lite`):** bom entendimento de português e apenas uma chave (`GEMINI_API_KEY`) para embeddings, reranking e geração.
+- **ChromaDB local (`PersistentClient`):** simples de configurar, grava em disco na pasta `chroma_db/` (ignorada no `.gitignore`), não exige Docker nem banco externo.
+- **Reranking com saída estruturada (Pydantic):** garante nota numérica válida entre `0` e `10`, trata perguntas que precisam juntar dois chunks (hospedagem + alimentação) e barra perguntas fora da política.
+- **LangGraph (`StateGraph`):** separa cada responsabilidade em um nó claro (`retrieve`, `rerank`, `generate`) compartilhando o dicionário tipado `EstadoRAG`.
+
+---
+
+## 5. Estrutura de arquivos (o que cada arquivo faz)
 
 ```text
 desafios/assistente-corporativo/
-├── chunks/                  # 15 arquivos .txt originais (sem alteração)
-├── src/
-│   ├── config.py            # Leitura do .env e validação das configurações
+├── chunks/                  # 15 arquivos .txt originais da política (sem alteração)
+├── src/                     # Código modular do assistente (ver src/README.md)
+│   ├── config.py            # Lê o .env e valida parâmetros (API key, Top-K, Top-N)
 │   ├── schemas.py           # Classe Chunk e modelos Pydantic do reranking
-│   ├── indexing.py          # Leitura dos chunks, embeddings e gravação no ChromaDB
-│   ├── retrieval.py         # Busca semântica Top-K e reranking por nota (0-10)
-│   ├── generation.py        # Montagem do contexto, prompt estrito e chamada ao LLM
-│   └── graph.py             # EstadoRAG e fluxo compilado no LangGraph
-├── tests/                   # Testes unitários e integrados (unittest)
-├── main.py                  # Execução pelo terminal (indexar, perguntar ou chat)
-├── evaluate.py              # Roda as 9 perguntas do enunciado e gera relatório
-├── .env.example             # Modelo de variáveis de ambiente
-├── requirements.txt         # Dependências deste desafio
-├── ENUNCIADO.md             # Cópia do enunciado original
-└── README.md                # Documentação do projeto
+│   ├── indexing.py          # Lê chunks/, gera embeddings e grava no ChromaDB
+│   ├── retrieval.py         # Busca semântica Top-K e reranking com nota 0-10
+│   ├── generation.py        # Monta contexto, aplica prompt estrito e gera resposta
+│   └── graph.py             # Define EstadoRAG e compila o grafo no LangGraph
+├── tests/                   # 31 testes automatizados com unittest (ver tests/README.md)
+├── main.py                  # Entrada de terminal: indexar, perguntar ou abrir chat
+├── evaluate.py              # Roda as 9 perguntas do enunciado e gera evidências
+├── evidencias_testes.md     # Relatório em Markdown da execução real das 9 perguntas
+├── evidencias_testes.json   # Saída estruturada em JSON da mesma execução
+├── .env.example             # Modelo de configuração de variáveis de ambiente
+├── requirements.txt         # Bibliotecas Python necessárias para este desafio
+├── ENUNCIADO.md             # Cópia do enunciado original do desafio
+└── README.md                # Esta documentação
 ```
+
+Para detalhes internos de cada módulo e dos testes, consulte também:
+- [src/README.md](src/README.md) — documentação técnica dos módulos em `src/`
+- [tests/README.md](tests/README.md) — guia dos 31 testes automatizados em `tests/`
 
 ---
 
-## 4. Como instalar e configurar
+## 6. Passo a passo para instalar e configurar
 
-Na raiz do repositório (`fast-track-ia`), ative o ambiente virtual e instale as dependências do desafio:
+### Passo 1: Ativar o ambiente virtual e instalar dependências
+Na raiz do repositório (`fast-track-ia`):
 
 ```bash
+python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -r desafios/assistente-corporativo/requirements.txt
 ```
 
-Crie o arquivo `.env` a partir do modelo e coloque sua chave da API do Google Gemini (gerada em https://aistudio.google.com/apikey):
+No Windows, ative o ambiente com `.venv\Scripts\activate`.
+
+### Passo 2: Gerar a chave da API do Google Gemini
+1. Acesse https://aistudio.google.com/apikey com sua conta Google.
+2. Crie uma chave de API e copie o valor gerado.
+
+### Passo 3: Configurar o arquivo `.env`
+Crie o `.env` local a partir do modelo:
 
 ```bash
 cp desafios/assistente-corporativo/.env.example desafios/assistente-corporativo/.env
 ```
 
-Preencha `GEMINI_API_KEY` dentro de `desafios/assistente-corporativo/.env`. O arquivo `.env` está no `.gitignore` para não subir a chave para o GitHub.
+Abra `desafios/assistente-corporativo/.env` e preencha `GEMINI_API_KEY`:
+
+```env
+GEMINI_API_KEY=sua_chave_real_aqui
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_EMBEDDING_MODEL=gemini-embedding-001
+RETRIEVAL_TOP_K=5
+RERANK_TOP_N=3
+RERANK_MIN_SCORE=3.0
+ENABLE_RERANK=true
+```
+
+O arquivo `.env` está listado no `.gitignore` da raiz e **nunca é versionado no Git**.
 
 ---
 
-## 5. Como rodar
+## 7. O que executar e quando executar
 
-Entre na pasta do desafio:
+Todos os comandos abaixo devem ser rodados dentro da pasta `desafios/assistente-corporativo/` (com a `.venv` ativada):
 
 ```bash
 cd desafios/assistente-corporativo
 ```
 
-### Rodar os testes automatizados (não consome API)
+| Comando | O que faz | Quando executar |
+|---|---|---|
+| `python -m unittest discover -s tests -v` | Roda os **31 testes automatizados** offline (usando mocks, sem gastar API) | Sempre que alterar algum código ou quiser validar a instalação antes de usar a API |
+| `python main.py --index --reset` | Limpa a coleção anterior, gera embeddings dos 15 chunks e grava no `chroma_db/` | **Obrigatório na 1ª vez** (ou sempre que algum arquivo de `chunks/` ou o modelo de embedding mudar) |
+| `python main.py --ask "Sua pergunta" --top-k 5` | Executa uma única pergunta e mostra busca semântica, notas de reranking, fontes e resposta | Para testar dúvidas pontuais ou experimentar diferentes valores de `--top-k` e `--top-n` |
+| `python main.py --ask "Sua pergunta" --no-rerank` | Faz a mesma consulta desligando o nó de reranking | Para comparar na prática o efeito do reranking na seleção dos trechos |
+| `python main.py` | Abre um chat interativo no terminal (digite `sair` para encerrar) | Para conversar com o assistente fazendo várias perguntas seguidas |
+| `python evaluate.py` | Roda as **9 perguntas oficiais** do enunciado e atualiza `evidencias_testes.md` e `.json` | Para validar a solução completa e gerar evidências atualizadas (use `--reindex` se quiser recriar o banco antes) |
+
+### Exemplo rápido de uso completo
+
 ```bash
+# 1. Validar que o código e os testes unitários estão OK
 python -m unittest discover -s tests -v
-```
 
-### 1) Indexar os 15 chunks no ChromaDB
-```bash
+# 2. Indexar os 15 chunks no ChromaDB
 python main.py --index --reset
-```
 
-### 2) Fazer uma pergunta única (Top-K configurável)
-```bash
+# 3. Fazer uma pergunta de teste
 python main.py --ask "Qual é o limite diário de reembolso para despesas com alimentação?" --top-k 5
-```
 
-Para testar sem a etapa de reranking e comparar o comportamento:
-```bash
-python main.py --ask "Quais são os limites financeiros para hospedagem e alimentação?" --no-rerank
+# 4. Rodar a bateria oficial das 9 perguntas
+python evaluate.py
 ```
-
-### 3) Conversar no modo chat
-```bash
-python main.py
-```
-
-### 4) Rodar as 9 perguntas de avaliação do enunciado
-```bash
-python evaluate.py --reindex
-```
-
-Esse script testa todas as 9 perguntas do enunciado, confere se os chunks esperados foram recuperados e gera os arquivos `evidencias_testes.md` e `evidencias_testes.json`.
 
 ---
 
-## 6. Resultados dos testes
+## 8. Resultados dos testes
 
-Os testes automatizados (`unittest`) passaram **31/31** e a execução real das 9 perguntas oficiais do enunciado (registrada em [evidencias_testes.md](evidencias_testes.md) e [evidencias_testes.json](evidencias_testes.json)) atingiu:
-
-- **Busca semântica Top-K:** 9/9 casos com os chunks esperados recuperados.
-- **Reranking e filtro de relevância:** 9/9 casos validados, incluindo:
-  - combinação de múltiplos chunks na pergunta 3 (`Chunk 005` e `Chunk 006`, ambos nota `10.0/10`);
-  - cálculos derivados da política nas perguntas 2, 5 e 6 (5 dias úteis, R$ 2.800,00 de adiantamento e R$ 600,00 de devolução);
-  - bloqueio total na pergunta 7 (acompanhante, fora da base): nenhum chunk passou pelo filtro e o assistente informou ausência de informação sem inventar regra.
+- **Testes automatizados (`unittest`):** **31/31 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `main` e `evaluate`.
+- **Avaliação oficial das 9 perguntas (`evaluate.py`):** **9/9 acertos** tanto na busca semântica `Top-K` quanto após o reranking/filtro. Os resultados completos estão em [evidencias_testes.md](evidencias_testes.md) e [evidencias_testes.json](evidencias_testes.json):
+  - Recuperação direta (perguntas 1, 4 e 9): encontrou os chunks exatos (`006`, `004`, `011`) com nota `10.0/10`.
+  - Múltiplos chunks (pergunta 3): selecionou `Chunk 005` e `Chunk 006` juntos (`10.0/10` nos dois).
+  - Cálculos e prazos derivados das regras (perguntas 2, 5 e 6): respondeu corretamente 5 dias úteis (segunda-feira seguinte, ressalvando feriados), adiantamento máximo de R$ 2.800,00 (70% de R$ 4.000,00) e devolução de R$ 600,00 em até 5 dias úteis.
+  - Exceção de emergência (pergunta 8): combinou `Chunk 014` e `Chunk 002` explicando a dispensa dos 7 dias mediante justificativa formal e aprovação do gestor.
+  - Fora da base (pergunta 7 — acompanhante): o reranker descartou todos os trechos irrelevantes (`Selecionados: Nenhum`) e o assistente respondeu corretamente que a política não traz essa informação (**RF07**).
 
 ---
 
-## 7. O que pratiquei neste desafio
+## 9. O que pratiquei neste desafio
 
-Neste exercício, consegui ver na prática como cada peça do RAG se encaixa: preparar metadados sem mexer nos chunks, gravar e consultar vetores no ChromaDB, usar um reranker para filtrar ruído, controlar o prompt para evitar respostas inventadas e organizar tudo em um grafo do LangGraph. Também adicionei testes com `unittest` para validar cada módulo antes de gastar chamadas reais da API.
+Neste desafio, coloquei em prática o ciclo inteiro de um sistema RAG: ler documentos sem alterar os chunks originais, gerar e persistir embeddings no ChromaDB, consultar por similaridade de cosseno, filtrar ruído com reranking, controlar o prompt para evitar respostas inventadas e conectar tudo em um grafo do LangGraph. Também criei testes unitários para cada módulo antes de rodar as chamadas reais na API.
