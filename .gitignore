@@ -217,6 +217,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Banco vetorial local (ChromaDB)
+# Banco vetorial local (ChromaDB) e histórico local de conversas (SQLite)
 chroma_db/
+chat_history.db
 

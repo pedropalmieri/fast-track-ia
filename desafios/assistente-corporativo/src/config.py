@@ -28,6 +28,8 @@ class Config:
 
     chunks_dir: Path
     chroma_dir: Path
+    chat_db_path: Path
+    default_user: str
     collection_name: str
     gemini_api_key: str
     llm_model: str
@@ -59,6 +61,11 @@ def carregar_config(carregar_arquivo_env=True):
     if not chroma_dir.is_absolute():
         chroma_dir = (BASE_DIR / chroma_dir).resolve()
 
+    chat_db_env = os.getenv("CHAT_DB_PATH", "chat_history.db")
+    chat_db_path = Path(chat_db_env)
+    if not chat_db_path.is_absolute():
+        chat_db_path = (BASE_DIR / chat_db_path).resolve()
+
     # Aceita GEMINI_API_KEY (principal) ou GOOGLE_API_KEY (nome usado pela lib).
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
 
@@ -73,6 +80,8 @@ def carregar_config(carregar_arquivo_env=True):
     return Config(
         chunks_dir=BASE_DIR / "chunks",
         chroma_dir=chroma_dir,
+        chat_db_path=chat_db_path,
+        default_user=os.getenv("DEFAULT_USER", "pedropalmieri"),
         collection_name=os.getenv("CHROMA_COLLECTION", "politica_viagens_corporativas"),
         gemini_api_key=api_key.strip(),
         llm_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
