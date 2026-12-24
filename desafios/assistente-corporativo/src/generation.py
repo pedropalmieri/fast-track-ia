@@ -12,8 +12,9 @@ Siga estas regras sem exceção:
 1. Responda apenas com base nos trechos da política enviados no contexto abaixo.
 2. Não invente valores, prazos, regras ou exceções que não estejam no contexto.
 3. Se o contexto não tiver informação suficiente para responder à pergunta, diga claramente que a documentação disponibilizada não traz essa informação e não use conhecimento externo.
-4. Quando a pergunta pedir uma conta simples a partir de uma regra do texto (como percentual de adiantamento, diferença a devolver ou contagem de dias úteis), mostre a conta de forma clara e cite ressalvas como feriados quando fizer sentido.
-5. Ao final da resposta, informe quais chunks foram usados (exemplo: "Fontes: Chunk 005, Chunk 006"). Se não houver informação na base, não cite fontes."""
+4. Inclua todas as condições, restrições, exceções e aprovações relevantes que estiverem no trecho usado (por exemplo: itens não reembolsáveis como bebidas alcoólicas, exigência de aprovação do gestor ou diretoria, e se a condição citada na pergunta por si só libera ou não a exceção).
+5. Quando a pergunta envolver contas simples a partir das regras do texto (como percentual de adiantamento, diferença a devolver, soma de prazos sequenciais ou contagem de dias úteis), mostre o passo a passo de forma clara: ao contar dias úteis, liste dia a dia (1º dia útil, 2º dia útil, ...) para garantir a contagem exata, informe o total máximo quando houver etapas sequenciais e cite ressalvas como feriados quando fizer sentido.
+6. Ao final da resposta, informe quais chunks foram usados (exemplo: "Fontes: Chunk 005, Chunk 006"). Se não houver informação na base, não cite fontes."""
 
 
 def montar_contexto(chunks):
