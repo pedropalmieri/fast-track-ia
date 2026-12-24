@@ -92,11 +92,15 @@ def reordenar_chunks(pergunta, chunks, config, top_n=None):
     if limite < 1:
         raise ValueError("top_n precisa ser pelo menos 1.")
 
-    llm = ChatGoogleGenerativeAI(
-        model=config.llm_model,
-        temperature=0.0,
-        google_api_key=config.exigir_api_key(),
-    )
+    kwargs_llm = {
+        "model": config.llm_model,
+        "google_api_key": config.exigir_api_key(),
+    }
+    # Modelos Gemini 3 usam amostragem fixa e ignoram temperature.
+    if not config.llm_model.startswith("gemini-3"):
+        kwargs_llm["temperature"] = 0.0
+
+    llm = ChatGoogleGenerativeAI(**kwargs_llm)
     llm_estruturado = llm.with_structured_output(ResultadoRerank)
 
     trechos_texto = "\n\n".join(

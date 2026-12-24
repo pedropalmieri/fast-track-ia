@@ -53,11 +53,15 @@ def gerar_resposta(pergunta, chunks, config):
     contexto = montar_contexto(chunks)
     fontes = [chunk.chunk_id for chunk in chunks]
 
-    llm = ChatGoogleGenerativeAI(
-        model=config.llm_model,
-        temperature=config.temperature,
-        google_api_key=config.exigir_api_key(),
-    )
+    kwargs_llm = {
+        "model": config.llm_model,
+        "google_api_key": config.exigir_api_key(),
+    }
+    # Modelos Gemini 3 usam amostragem fixa e ignoram temperature.
+    if not config.llm_model.startswith("gemini-3"):
+        kwargs_llm["temperature"] = config.temperature
+
+    llm = ChatGoogleGenerativeAI(**kwargs_llm)
 
     mensagem_usuario = (
         f"Contexto da política:\n\n{contexto}\n\n"
