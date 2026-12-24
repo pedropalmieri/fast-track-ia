@@ -3,9 +3,10 @@
 - **Autor:** Pedro Palmieri (`pedropalmieri`)
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
 - **Enunciado original:** [ENUNCIADO.md](ENUNCIADO.md)
-- **Desenho do fluxo, arquitetura e guia de indexação:** [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md)
-- **Contrato da API de conversas e integração com React:** [CONTRATO_API.md](CONTRATO_API.md)
-- **Guia passo a passo completo (criação, banco, Gemini e testes):** [PASSO_A_PASSO.md](PASSO_A_PASSO.md)
+- **Desenho do fluxo, arquitetura e bancos de dados:** [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md)
+- **Contrato da API REST (Swagger / Postman):** [CONTRATO_API.md](CONTRATO_API.md)
+- **Documentação do front-end em React:** [frontend/README.md](frontend/README.md)
+- **Guia passo a passo completo (criação, bancos, Gemini e testes):** [PASSO_A_PASSO.md](PASSO_A_PASSO.md)
 - **Evidências dos testes reais:** [evidencias_testes.md](evidencias_testes.md)
 
 ---
@@ -84,7 +85,9 @@ flowchart LR
 ## 4. Escolhas técnicas
 
 - **Google Gemini (`gemini-embedding-001` e `gemini-3.5-flash-lite`):** bom entendimento de português e apenas uma chave (`GEMINI_API_KEY`) para embeddings, reranking e geração.
-- **ChromaDB local (`PersistentClient`):** simples de configurar, grava em disco na pasta `chroma_db/` (ignorada no `.gitignore`), não exige Docker nem banco externo.
+- **ChromaDB local (`PersistentClient`):** banco vetorial em disco (`chroma_db/`, ignorado no `.gitignore`) para os 15 embeddings e busca por similaridade de cosseno, sem precisar de Docker nem servidor externo.
+- **SQLite local (`sqlite3` nativo):** banco relacional simples (`chat_history.db`, ignorado no `.gitignore`) com duas tabelas (`conversas` e `mensagens`) para manter múltiplos chats separados por `conversation_id`.
+- **FastAPI + React 18 sem Node.js:** um único comando (`uvicorn api:app --reload`) entrega a API REST com Swagger (`/docs`) e o chat web (`/`).
 - **Reranking com saída estruturada (Pydantic):** garante nota numérica válida entre `0` e `10`, trata perguntas que precisam juntar dois chunks (hospedagem + alimentação) e barra perguntas fora da política.
 - **LangGraph (`StateGraph`):** separa cada responsabilidade em um nó claro (`retrieve`, `rerank`, `generate`) compartilhando o dicionário tipado `EstadoRAG`.
 
@@ -104,10 +107,11 @@ desafios/assistente-corporativo/
 │   ├── graph.py             # Define EstadoRAG e compila o grafo no LangGraph
 │   └── database.py          # Persistência simples de conversas e mensagens no SQLite
 ├── tests/                   # 43 testes automatizados com unittest (ver tests/README.md)
-├── frontend/                # Interface web de chat em React com múltiplas conversas (GET /)
+├── frontend/                # Interface web de chat em React com múltiplas conversas (ver frontend/README.md)
 │   ├── index.html           # Página principal do chat (React 18)
-│   ├── app.js               # Barra lateral de conversas, chat, sugestões e visualização de fontes
-│   └── styles.css           # Estilo limpo e responsivo do chat
+│   ├── app.js               # Barra lateral de conversas, chat, sugestões e rastreio do RAG
+│   ├── styles.css           # Estilo moderno e responsivo do chat
+│   └── README.md            # Documentação completa do front-end em React
 ├── api.py                   # API REST com FastAPI (/health, /index, /ask, /conversations e /)
 ├── main.py                  # Entrada de terminal: indexar, perguntar ou abrir chat
 ├── evaluate.py              # Roda as 9 perguntas do enunciado e gera evidências
@@ -122,9 +126,13 @@ desafios/assistente-corporativo/
 └── README.md                # Esta documentação
 ```
 
-Para detalhes internos de cada módulo e dos testes, consulte também:
-- [src/README.md](src/README.md) — documentação técnica dos módulos em `src/`
+Para detalhes internos de cada parte do projeto, consulte também:
+- [src/README.md](src/README.md) — documentação técnica dos módulos em `src/` (incluindo ChromaDB e SQLite)
+- [frontend/README.md](frontend/README.md) — documentação do front-end em React e sua integração com a API
 - [tests/README.md](tests/README.md) — guia dos 43 testes automatizados em `tests/`
+- [CONTRATO_API.md](CONTRATO_API.md) — contrato completo das 10 rotas REST para Swagger e Postman
+- [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md) — diagramas Mermaid de fluxo, sequência e dos dois bancos de dados
+- [PASSO_A_PASSO.md](PASSO_A_PASSO.md) — roteiro de ponta a ponta (criação, validação do Gemini, bancos e testes)
 
 ---
 

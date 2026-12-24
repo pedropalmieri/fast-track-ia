@@ -37,18 +37,21 @@ fast-track-ia/
 │       ├── chunks/                          # 15 arquivos .txt da política de viagens
 │       ├── src/                             # Módulos do RAG e LangGraph (ver src/README.md)
 │       ├── tests/                           # 43 testes automatizados (ver tests/README.md)
-│       ├── frontend/                        # Interface web de chat em React com conversas (/)
-│       ├── api.py                           # API REST com FastAPI (/conversations, /ask e /docs)
+│       ├── frontend/                        # Interface web de chat em React com conversas (ver frontend/README.md)
+│       ├── api.py                           # API REST com FastAPI (/index/*, /conversations/*, /ask e /docs)
 │       ├── main.py                          # CLI: indexação, pergunta única e chat
 │       ├── evaluate.py                      # Bateria das 9 perguntas oficiais do enunciado
 │       ├── evidencias_testes.md             # Relatório das evidências reais (9/9)
 │       ├── evidencias_testes.json           # Evidências estruturadas em JSON
+│       ├── ARQUITETURA_E_FLUXO.md           # Desenho do fluxo, ChromaDB + SQLite e indexação
+│       ├── CONTRATO_API.md                  # Contrato das 10 rotas REST e integração com React
+│       ├── PASSO_A_PASSO.md                 # Guia passo a passo (criação, Gemini, bancos e testes)
 │       ├── .env.example                     # Modelo de variáveis de ambiente
 │       ├── requirements.txt                 # Dependências específicas do Desafio 2
 │       ├── ENUNCIADO.md                     # Enunciado original do Desafio 2
 │       └── README.md                        # Documentação completa passo a passo
 ├── requirements.txt                         # Dependências base (Checkpoint 01 e Desafio 1)
-├── .gitignore                               # Ignora .venv, .env, __pycache__ e chroma_db/
+├── .gitignore                               # Ignora .venv, .env, __pycache__, chroma_db/ e chat_history.db
 └── README.md                                # Este guia geral do repositório
 ```
 
@@ -141,9 +144,10 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
   ```
 - **Guias detalhados do Desafio 2:**
   - Guia geral e escolhas técnicas: [desafios/assistente-corporativo/README.md](desafios/assistente-corporativo/README.md)
-  - Desenho do fluxo, arquitetura e guia de indexação: [desafios/assistente-corporativo/ARQUITETURA_E_FLUXO.md](desafios/assistente-corporativo/ARQUITETURA_E_FLUXO.md)
-  - Contrato da API REST (`/conversations`) e integração com React: [desafios/assistente-corporativo/CONTRATO_API.md](desafios/assistente-corporativo/CONTRATO_API.md)
-  - Passo a passo completo (criação, ChromaDB, validação do Gemini e testes): [desafios/assistente-corporativo/PASSO_A_PASSO.md](desafios/assistente-corporativo/PASSO_A_PASSO.md)
+  - Desenho do fluxo, arquitetura e bancos de dados (`ChromaDB` + `SQLite`): [desafios/assistente-corporativo/ARQUITETURA_E_FLUXO.md](desafios/assistente-corporativo/ARQUITETURA_E_FLUXO.md)
+  - Contrato da API REST (`/index/*`, `/conversations/*`, `/ask`) e integração com React: [desafios/assistente-corporativo/CONTRATO_API.md](desafios/assistente-corporativo/CONTRATO_API.md)
+  - Passo a passo completo (criação, bancos, validação do Gemini e testes): [desafios/assistente-corporativo/PASSO_A_PASSO.md](desafios/assistente-corporativo/PASSO_A_PASSO.md)
+  - Documentação do front-end em React (`frontend/`): [desafios/assistente-corporativo/frontend/README.md](desafios/assistente-corporativo/frontend/README.md)
   - Módulos em `src/`: [desafios/assistente-corporativo/src/README.md](desafios/assistente-corporativo/src/README.md)
   - Testes automatizados em `tests/`: [desafios/assistente-corporativo/tests/README.md](desafios/assistente-corporativo/tests/README.md)
   - Evidências reais (9/9 acertos): [desafios/assistente-corporativo/evidencias_testes.md](desafios/assistente-corporativo/evidencias_testes.md)
