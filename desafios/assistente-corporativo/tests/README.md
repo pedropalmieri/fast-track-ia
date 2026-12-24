@@ -1,27 +1,27 @@
 # Testes Automatizados (`tests/`)
 
-Esta pasta contém **41 testes automatizados** escritos com `unittest` (biblioteca padrão do Python). Todos rodam **offline**, usando mocks para simular as respostas do Gemini e diretórios temporários para testar o ChromaDB e o SQLite reais sem alterar os bancos principais nem consumir cota da API.
+Esta pasta contém **43 testes automatizados** escritos com `unittest` (biblioteca padrão do Python). Todos rodam **offline**, usando mocks para simular as respostas do Gemini e diretórios temporários para testar o ChromaDB e o SQLite reais sem alterar os bancos principais nem consumir cota da API.
 
 ## O que cada arquivo de teste valida
 
 | Arquivo | Quantidade | O que testa |
 |---|---:|---|
 | [test_config.py](test_config.py) | 7 | Valores padrão do `.env`, leitura de variáveis customizadas, fallback para `GOOGLE_API_KEY`, erro em chave vazia ou placeholder, validação de `top_k >= 1` e faixa de nota `0–10` no Pydantic |
-| [test_indexing.py](test_indexing.py) | 3 | Extração de `chunk_id` e `titulo` do nome do arquivo, leitura dos 15 arquivos reais em `chunks/` e gravação idempotente no ChromaDB (sem duplicar ao rodar duas vezes) |
+| [test_indexing.py](test_indexing.py) | 4 | Extração de `chunk_id` e `titulo`, leitura dos 15 arquivos reais em `chunks/`, gravação idempotente no ChromaDB, inspeção de status e limpeza do índice |
 | [test_retrieval.py](test_retrieval.py) | 6 | Busca semântica `Top-K` ordenada por similaridade, limite quando `top_k` excede o total no banco, erro em banco vazio/pergunta vazia, reranking com normalização de ID e descarte total em perguntas fora da base |
 | [test_generation.py](test_generation.py) | 4 | Montagem do contexto com origem do chunk, resposta padrão sem chamar o LLM quando não há chunks (RF07), retorno de texto + fontes e tratamento de resposta em lista de blocos |
 | [test_graph.py](test_graph.py) | 4 | Estrutura dos nós do LangGraph (`retrieve`, `rerank`, `generate`), fluxo integrado completo com ChromaDB real, fluxo fora da base e execução com `--no-rerank` |
 | [test_main.py](test_main.py) | 3 | Leitura dos argumentos da CLI (`--ask`, `--top-k`, `--top-n`, `--no-rerank`), execução de `--index --reset` e exibição das fontes/notas na consulta única |
 | [test_evaluate.py](test_evaluate.py) | 4 | Presença das 9 perguntas oficiais, validação de casos multi-chunk, validação do caso fora da base e geração do relatório Markdown |
 | [test_database.py](test_database.py) | 2 | Criação, listagem, histórico separado por `conversation_id`, atualização automática de título e exclusão no SQLite |
-| [test_api.py](test_api.py) | 8 | Rotas FastAPI (`GET /health`, `POST /index`, `POST /ask`, ciclo completo `/conversations`, `404` em ID inexistente e `GET /` servindo o chat React) |
+| [test_api.py](test_api.py) | 9 | Rotas FastAPI (`GET /health`, `GET /index/status`, `POST /index`, `DELETE /index`, `POST /ask`, ciclo completo `/conversations`, `404` e `GET /` servindo o chat React) |
 
 ## Quando e como executar
 
 Execute sempre que alterar algum arquivo do projeto ou antes de fazer um commit. A partir de `desafios/assistente-corporativo/`:
 
 ```bash
-# Rodar todos os 41 testes
+# Rodar todos os 43 testes
 python -m unittest discover -s tests -v
 
 # Rodar apenas um arquivo de teste específico (exemplo: grafo)

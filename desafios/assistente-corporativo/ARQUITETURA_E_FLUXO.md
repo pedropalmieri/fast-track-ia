@@ -44,13 +44,20 @@ Indexação concluída:
   - pasta_chroma: .../desafios/assistente-corporativo/chroma_db
 ```
 
-### Forma 2 — Pela API REST (Postman / Swagger / curl)
-Com a API rodando (`uvicorn api:app --reload`):
+### Forma 2 — Pela API REST (Swagger `/docs` ou Postman — ideal para apresentação)
+Com a API rodando (`uvicorn api:app --reload`), abra http://localhost:8000/docs na seção **Indexação** ou use no Postman/`curl`:
 
 ```bash
+# 1) Ver o estado atual do que já está indexado (lista os chunks 001..015)
+curl http://localhost:8000/index/status
+
+# 2) Fazer a indexação (ou reindexação com reset: true) sem usar o terminal
 curl -X POST http://localhost:8000/index \
   -H "Content-Type: application/json" \
   -d '{"reset": true}'
+
+# 3) (Opcional) Limpar o índice para demonstrar a indexação do zero
+curl -X DELETE http://localhost:8000/index
 ```
 
 ### Forma 3 — Junto com a bateria oficial de testes

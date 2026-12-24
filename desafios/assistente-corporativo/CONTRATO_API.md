@@ -67,8 +67,35 @@ Verifica se a API está ativa, qual modelo Gemini está configurado, quantos chu
 
 ---
 
-### 2) `POST /index` — Indexar chunks no ChromaDB
-Lê os 15 arquivos de `chunks/`, gera embeddings e salva no ChromaDB.
+### 2) `GET /index/status` — Consultar o estado atual da indexação
+Mostra se o ChromaDB já está indexado, se o total bate com os 15 arquivos em `chunks/` e lista os chunks gravados em ordem (`001` a `015`). Aceita o parâmetro opcional `?incluir_texto=true` para trazer o conteúdo inteiro de cada chunk.
+
+**Resposta `200 OK`:**
+```json
+{
+  "indexado": true,
+  "sincronizado": true,
+  "total_arquivos_chunks": 15,
+  "total_chunks_indexados": 15,
+  "modelo_embedding": "gemini-embedding-001",
+  "colecao": "politica_viagens_corporativas",
+  "pasta_chroma": ".../desafios/assistente-corporativo/chroma_db",
+  "chunks": [
+    {
+      "chunk_id": "001",
+      "titulo": "Objetivo e abrangencia",
+      "arquivo": "001_objetivo_e_abrangencia.txt",
+      "tamanho_caracteres": 369,
+      "previa": "A Política de Viagens Corporativas estabelece as regras..."
+    }
+  ]
+}
+```
+
+---
+
+### 3) `POST /index` — Executar indexação dos chunks no ChromaDB
+Lê os 15 arquivos de `chunks/`, gera embeddings com `gemini-embedding-001` e salva no ChromaDB diretamente pela API (sem precisar rodar comando no terminal).
 
 **Request JSON (opcional):**
 ```json
@@ -91,7 +118,21 @@ Lê os 15 arquivos de `chunks/`, gera embeddings e salva no ChromaDB.
 
 ---
 
-### 3) `POST /conversations` — Criar uma nova conversa
+### 4) `DELETE /index` — Limpar a coleção do ChromaDB
+Apaga os registros indexados no ChromaDB (útil em apresentações para mostrar o ciclo completo: `DELETE /index` → `GET /index/status` com `0/15` → `POST /index` → `GET /index/status` com `15/15`).
+
+**Resposta `200 OK`:**
+```json
+{
+  "status": "ok",
+  "colecao": "politica_viagens_corporativas",
+  "total_chunks_indexados": 0
+}
+```
+
+---
+
+### 5) `POST /conversations` — Criar uma nova conversa
 Cria uma conversa vazia na sessão e devolve o `conversation_id`.
 
 **Request JSON (todos os campos são opcionais):**
@@ -116,7 +157,7 @@ Cria uma conversa vazia na sessão e devolve o `conversation_id`.
 
 ---
 
-### 4) `GET /conversations` — Listar conversas da sessão
+### 6) `GET /conversations` — Listar conversas da sessão
 Retorna todas as conversas salvas do usuário (query opcional `?usuario=pedropalmieri`), ordenadas da mais recente para a mais antiga.
 
 **Resposta `200 OK`:**
@@ -139,7 +180,7 @@ Retorna todas as conversas salvas do usuário (query opcional `?usuario=pedropal
 
 ---
 
-### 5) `GET /conversations/{conversation_id}` — Consultar histórico de uma conversa
+### 7) `GET /conversations/{conversation_id}` — Consultar histórico de uma conversa
 Retorna os metadados da conversa e a lista ordenada de mensagens (do usuário e do assistente).
 
 **Resposta `200 OK`:**
@@ -186,7 +227,7 @@ Retorna os metadados da conversa e a lista ordenada de mensagens (do usuário e 
 
 ---
 
-### 6) `POST /conversations/{conversation_id}/messages` — Enviar pergunta em uma conversa
+### 8) `POST /conversations/{conversation_id}/messages` — Enviar pergunta em uma conversa
 Executa o grafo LangGraph (`retrieve -> rerank -> generate`), grava a pergunta e a resposta no SQLite e devolve o resultado completo.
 
 **Request JSON:**
@@ -223,7 +264,7 @@ Executa o grafo LangGraph (`retrieve -> rerank -> generate`), grava a pergunta e
 
 ---
 
-### 7) `DELETE /conversations/{conversation_id}` — Excluir conversa
+### 9) `DELETE /conversations/{conversation_id}` — Excluir conversa
 Apaga a conversa e todas as mensagens vinculadas.
 
 **Resposta `200 OK`:**
@@ -236,27 +277,36 @@ Apaga a conversa e todas as mensagens vinculadas.
 
 ---
 
-### 8) `POST /ask` — Pergunta avulsa (sem histórico)
+### 10) `POST /ask` — Pergunta avulsa (sem histórico)
 Mantida para testes rápidos no Postman quando você não precisa salvar histórico em uma conversa. Usa o mesmo Request JSON de `POST /conversations/{conversation_id}/messages` e retorna `pergunta`, `resposta`, `fontes`, `chunks_recuperados`, `chunks_rerankeados` e `chunks_selecionados`.
 
 ---
 
-## 4. Exemplo rápido de validação no Postman / `curl`
+## 4. Exemplo rápido de validação no Swagger (`/docs`), Postman ou `curl`
+
+No **Swagger** (`http://localhost:8000/docs`), as rotas ficam organizadas em quatro seções: **Status**, **Indexação**, **Conversas** e **Consultas**. Um roteiro simples para apresentar o experimento:
 
 ```bash
-# 1) Criar conversa e guardar o ID
+# 1) Consultar o que já está indexado no ChromaDB
+curl http://localhost:8000/index/status
+
+# 2) (Opcional para demo) Zerar o índice e reindexar pela API
+curl -X DELETE http://localhost:8000/index
+curl -X POST http://localhost:8000/index -H "Content-Type: application/json" -d '{"reset": true}'
+
+# 3) Criar conversa e guardar o ID
 curl -X POST http://localhost:8000/conversations \
   -H "Content-Type: application/json" \
   -d '{}'
 
-# 2) Enviar uma pergunta usando o conversation_id retornado acima
+# 4) Enviar uma pergunta usando o conversation_id retornado acima
 curl -X POST http://localhost:8000/conversations/SEU_CONVERSATION_ID/messages \
   -H "Content-Type: application/json" \
   -d '{"pergunta": "Qual o prazo de prestação de contas?", "top_k": 5, "usar_rerank": true}'
 
-# 3) Listar todas as conversas da sessão
+# 5) Listar todas as conversas da sessão
 curl http://localhost:8000/conversations
 
-# 4) Consultar o histórico salvo daquela conversa
+# 6) Consultar o histórico salvo daquela conversa
 curl http://localhost:8000/conversations/SEU_CONVERSATION_ID
 ```
