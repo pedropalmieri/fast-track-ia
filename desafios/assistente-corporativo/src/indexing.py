@@ -106,3 +106,52 @@ def indexar_chunks(config, limpar=False):
         "colecao": config.collection_name,
         "pasta_chroma": str(config.chroma_dir),
     }
+
+
+def inspecionar_indice(config, incluir_texto=False):
+    """Consulta o estado atual do ChromaDB e lista os chunks já indexados."""
+    arquivos_disco = carregar_chunks(config.chunks_dir) if config.chunks_dir.exists() else []
+    colecao = abrir_colecao_chroma(config, limpar=False)
+    total_indexado = colecao.count()
+
+    itens = []
+    if total_indexado > 0:
+        dados = colecao.get(include=["documents", "metadatas"])
+        ids = dados.get("ids", [])
+        docs = dados.get("documents", [])
+        metas = dados.get("metadatas", [])
+
+        for chunk_id, texto, meta in zip(ids, docs, metas):
+            texto_str = str(texto)
+            item = {
+                "chunk_id": str(meta.get("chunk_id", chunk_id)),
+                "titulo": str(meta.get("titulo", "")),
+                "arquivo": str(meta.get("arquivo", "")),
+                "tamanho_caracteres": len(texto_str),
+                "previa": texto_str[:110] + ("..." if len(texto_str) > 110 else ""),
+            }
+            if incluir_texto:
+                item["conteudo"] = texto_str
+            itens.append(item)
+
+        itens.sort(key=lambda c: c["chunk_id"])
+
+    return {
+        "indexado": total_indexado > 0,
+        "sincronizado": total_indexado == len(arquivos_disco) and total_indexado > 0,
+        "total_arquivos_chunks": len(arquivos_disco),
+        "total_chunks_indexados": total_indexado,
+        "modelo_embedding": config.embedding_model,
+        "colecao": config.collection_name,
+        "pasta_chroma": str(config.chroma_dir),
+        "chunks": itens,
+    }
+
+
+def limpar_indice(config):
+    """Remove todos os registros da coleção do ChromaDB para permitir reindexação do zero."""
+    colecao = abrir_colecao_chroma(config, limpar=True)
+    return {
+        "colecao": config.collection_name,
+        "total_chunks_indexados": colecao.count(),
+    }

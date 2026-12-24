@@ -10,6 +10,8 @@ from src.indexing import (
     carregar_chunks,
     extrair_metadados_arquivo,
     indexar_chunks,
+    inspecionar_indice,
+    limpar_indice,
 )
 
 
@@ -66,6 +68,38 @@ class TestIndexing(unittest.TestCase):
             self.assertEqual(registro["metadatas"][0]["chunk_id"], "006")
             self.assertEqual(registro["metadatas"][0]["titulo"], "Alimentacao")
             self.assertIn("R$ 120,00", registro["documents"][0])
+
+    def test_inspecionar_e_limpar_indice(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg = replace(
+                carregar_config(carregar_arquivo_env=False),
+                chroma_dir=Path(tmpdir) / "chroma_status",
+                gemini_api_key="chave-fake",
+            )
+
+            # Antes de indexar, o status indica 0 de 15 chunks.
+            vazio = inspecionar_indice(cfg)
+            self.assertFalse(vazio["indexado"])
+            self.assertFalse(vazio["sincronizado"])
+            self.assertEqual(vazio["total_arquivos_chunks"], 15)
+            self.assertEqual(vazio["total_chunks_indexados"], 0)
+
+            # Após indexar, lista todos os 15 chunks ordenados.
+            with patch("src.indexing.criar_cliente_embeddings", return_value=FakeEmbeddings()):
+                indexar_chunks(cfg, limpar=True)
+
+            cheio = inspecionar_indice(cfg, incluir_texto=True)
+            self.assertTrue(cheio["indexado"])
+            self.assertTrue(cheio["sincronizado"])
+            self.assertEqual(cheio["total_chunks_indexados"], 15)
+            self.assertEqual(cheio["chunks"][0]["chunk_id"], "001")
+            self.assertEqual(cheio["chunks"][-1]["chunk_id"], "015")
+            self.assertIn("conteudo", cheio["chunks"][0])
+
+            # Ao limpar, volta para 0.
+            limpo = limpar_indice(cfg)
+            self.assertEqual(limpo["total_chunks_indexados"], 0)
+            self.assertFalse(inspecionar_indice(cfg)["indexado"])
 
 
 if __name__ == "__main__":
