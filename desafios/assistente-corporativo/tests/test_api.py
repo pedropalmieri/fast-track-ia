@@ -43,6 +43,25 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(resp.json()["total_chunks"], 15)
         mock_idx.assert_called_once_with("cfg-fake", limpar=True)
 
+    def test_index_status_e_delete_index(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg = replace(
+                carregar_config(carregar_arquivo_env=False),
+                chroma_dir=Path(tmpdir) / "chroma_api",
+            )
+            with patch("api.carregar_config", return_value=cfg):
+                r_status = self.client.get("/index/status")
+                r_del = self.client.delete("/index")
+
+        self.assertEqual(r_status.status_code, 200)
+        dados = r_status.json()
+        self.assertFalse(dados["indexado"])
+        self.assertEqual(dados["total_arquivos_chunks"], 15)
+        self.assertEqual(dados["total_chunks_indexados"], 0)
+
+        self.assertEqual(r_del.status_code, 200)
+        self.assertEqual(r_del.json()["total_chunks_indexados"], 0)
+
     def test_ask_retorna_resposta_e_fontes(self):
         chunk_006 = Chunk(
             chunk_id="006",

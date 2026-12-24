@@ -192,6 +192,22 @@ body {
   color: #92400e;
 }
 
+.index-btn {
+  background: #0369a1;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.index-btn:disabled {
+  background: #7dd3fc;
+  cursor: not-allowed;
+}
+
 .docs-link {
   color: #2563eb;
   text-decoration: none;

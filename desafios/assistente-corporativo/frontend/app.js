@@ -64,6 +64,7 @@ function App() {
   const [topK, setTopK] = useState(5);
   const [usarRerank, setUsarRerank] = useState(true);
   const [status, setStatus] = useState(null);
+  const [indexando, setIndexando] = useState(false);
   const fimChatRef = useRef(null);
 
   async function carregarStatus() {
@@ -72,6 +73,23 @@ function App() {
       if (res.ok) setStatus(await res.json());
     } catch {
       setStatus(null);
+    }
+  }
+
+  async function indexarBasePelaApi() {
+    if (indexando) return;
+    setIndexando(true);
+    try {
+      const res = await fetch("/index", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reset: true }),
+      });
+      if (res.ok) {
+        await carregarStatus();
+      }
+    } finally {
+      setIndexando(false);
     }
   }
 
@@ -305,6 +323,18 @@ function App() {
                   status.chunks_indexados > 0 ? "badge" : "badge badge-warn",
               },
               `${status.chunks_indexados} chunks · ${status.modelo_llm}`
+            ),
+          status &&
+            status.chunks_indexados === 0 &&
+            h(
+              "button",
+              {
+                type: "button",
+                className: "index-btn",
+                onClick: indexarBasePelaApi,
+                disabled: indexando,
+              },
+              indexando ? "Indexando..." : "Indexar base"
             ),
           h(
             "a",
