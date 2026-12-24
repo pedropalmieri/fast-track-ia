@@ -1,88 +1,141 @@
 # Fast Track IA
 
-Repositório de estudos, checkpoints e desafios da trilha de Inteligência
-Artificial da Compass UOL.
+- **Autor:** Pedro Palmieri (`pedropalmieri`)
+- **Repositório:** https://github.com/pedropalmieri/fast-track-ia
 
-## Conteúdo
+Repositório com os estudos, checkpoints e desafios práticos da trilha de Inteligência Artificial da Compass UOL.
+
+---
+
+## 1. Visão geral do repositório
+
+| Projeto | Pasta | O que faz | Como executar | Documentação |
+|---|---|---|---|---|
+| **Checkpoint 01 — Monitoramento da Fauna** | `checkpoints/01-monitoramento-da-fauna/` | Limpa 5.000 registros JSON de câmeras de fauna e gera relatório em Markdown | `python checkpoints/01-monitoramento-da-fauna/analise_fauna.py` | [README](checkpoints/01-monitoramento-da-fauna/README.md) |
+| **Desafio 1 — Análise de Crédito (CredAIR)** | `desafios/analise-credito/` | Limpeza, EDA, engenharia de atributos e classificação com Regressão Logística em notebook | `cd desafios/analise-credito && jupyter lab analise_credito.ipynb` | [Enunciado](desafios/analise-credito/README.md) |
+| **Desafio 2 — Assistente Corporativo (RAG)** | `desafios/assistente-corporativo/` | Assistente RAG com LangGraph, Google Gemini, ChromaDB, reranking e 31 testes | `cd desafios/assistente-corporativo && python evaluate.py` | [README](desafios/assistente-corporativo/README.md) |
+
+---
+
+## 2. Estrutura de pastas
 
 ```text
-.
+fast-track-ia/
 ├── checkpoints/
 │   └── 01-monitoramento-da-fauna/
-│       ├── analise_fauna.py
-│       ├── checkpoint_monitoramento_fauna.md
-│       ├── dataset_monitoramento_fauna.json
-│       └── relatorio_monitoramento_fauna.md
-└── desafios/
-    ├── analise-credito/
-    │   ├── analise_credito.ipynb
-    │   ├── dataset.csv
-    │   └── README.md
-    └── assistente-corporativo/
-        ├── chunks/
-        ├── src/
-        ├── tests/
-        ├── main.py
-        ├── evaluate.py
-        ├── requirements.txt
-        └── README.md
+│       ├── analise_fauna.py                 # Script de limpeza e geração do relatório
+│       ├── checkpoint_monitoramento_fauna.md# Enunciado do checkpoint
+│       ├── dataset_monitoramento_fauna.json # Base sintética com 5.000 registros
+│       ├── relatorio_monitoramento_fauna.md # Relatório final gerado pelo script
+│       └── README.md                        # Guia explicativo do checkpoint
+├── desafios/
+│   ├── analise-credito/
+│   │   ├── analise_credito.ipynb            # Notebook completo (EDA + Regressão Logística)
+│   │   ├── dataset.csv                      # Base sintética com 5.000 propostas
+│   │   └── README.md                        # Enunciado do Desafio 1
+│   └── assistente-corporativo/
+│       ├── chunks/                          # 15 arquivos .txt da política de viagens
+│       ├── src/                             # Módulos do RAG e LangGraph (ver src/README.md)
+│       ├── tests/                           # 31 testes automatizados (ver tests/README.md)
+│       ├── main.py                          # CLI: indexação, pergunta única e chat
+│       ├── evaluate.py                      # Bateria das 9 perguntas oficiais do enunciado
+│       ├── evidencias_testes.md             # Relatório das evidências reais (9/9)
+│       ├── evidencias_testes.json           # Evidências estruturadas em JSON
+│       ├── .env.example                     # Modelo de variáveis de ambiente
+│       ├── requirements.txt                 # Dependências específicas do Desafio 2
+│       ├── ENUNCIADO.md                     # Enunciado original do Desafio 2
+│       └── README.md                        # Documentação completa passo a passo
+├── requirements.txt                         # Dependências base (Checkpoint 01 e Desafio 1)
+├── .gitignore                               # Ignora .venv, .env, __pycache__ e chroma_db/
+└── README.md                                # Este guia geral do repositório
 ```
 
-## Requisitos
+---
 
-- Python 3.9 ou superior
-- `pip`
+## 3. Preparação do ambiente (passo a passo)
 
-Crie e ative um ambiente virtual na raiz do repositório e instale as
-dependências:
+### Pré-requisitos
+- **Python 3.10 ou superior** (testado em Python 3.13)
+- `pip` e `git`
+
+### Passo 1: Clonar e criar o ambiente virtual
+Na raiz do repositório:
 
 ```bash
+git clone https://github.com/pedropalmieri/fast-track-ia.git
+cd fast-track-ia
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
 ```
 
 No Windows, ative o ambiente com `.venv\Scripts\activate`.
 
-## Análises
+### Passo 2: Instalar as dependências
+- Para o **Checkpoint 01** e o **Desafio 1** (ciência de dados e Jupyter):
+  ```bash
+  python -m pip install -r requirements.txt
+  ```
+- Para o **Desafio 2** (RAG com LangGraph, Google Gemini e ChromaDB):
+  ```bash
+  python -m pip install -r desafios/assistente-corporativo/requirements.txt
+  ```
 
-### Monitoramento da fauna
+---
 
-Execute a partir da raiz do repositório:
+## 4. Como executar cada projeto (passo a passo)
 
-```bash
-python checkpoints/01-monitoramento-da-fauna/analise_fauna.py
-```
+### A) Checkpoint 01 — Monitoramento da Fauna
+- **O que faz:** trata os dados brutos de sensores/câmeras (`dataset_monitoramento_fauna.json`) e responde aos 5 desafios no relatório `relatorio_monitoramento_fauna.md`.
+- **Quando executar:** quando quiser regenerar o relatório a partir do dataset ou validar alterações no script.
+- **Como executar (a partir da raiz):**
+  ```bash
+  python checkpoints/01-monitoramento-da-fauna/analise_fauna.py
+  ```
+- Detalhes completos em [checkpoints/01-monitoramento-da-fauna/README.md](checkpoints/01-monitoramento-da-fauna/README.md).
 
-O script lê `dataset_monitoramento_fauna.json` e atualiza
-`relatorio_monitoramento_fauna.md` no mesmo diretório.
+---
 
-### Análise de crédito
+### B) Desafio 1 — Análise de Crédito (CredAIR)
+- **O que faz:** percorre todas as 8 etapas de um projeto de Machine Learning em `analise_credito.ipynb` — entendimento do problema, limpeza (padronização de UF, remoção de duplicatas, tratamento de idades/tempos inválidos), análise exploratória com gráficos, criação de duas razões derivadas (`renda_sobre_valor` e `valor_por_prazo`), `Pipeline` + `ColumnTransformer` e modelo de Regressão Logística.
+- **Quando executar:** quando quiser reproduzir os gráficos, tabelas, matriz de confusão e métricas (acurácia de 73,03% vs. 65,57% da referência; ROC-AUC de 0,7642).
+- **Como executar:**
+  ```bash
+  cd desafios/analise-credito
+  jupyter lab analise_credito.ipynb
+  ```
+  No Jupyter, execute todas as células em ordem (*Run All Cells*). O enunciado está em [desafios/analise-credito/README.md](desafios/analise-credito/README.md).
 
-Inicie o Jupyter no diretório do desafio para que o notebook encontre o dataset
-usando o caminho relativo configurado:
+---
 
-```bash
-cd desafios/analise-credito
-jupyter lab analise_credito.ipynb
-```
+### C) Desafio 2 — Assistente Corporativo (RAG + LangGraph)
+- **O que faz:** responde dúvidas em linguagem natural sobre a política interna de viagens corporativas e reembolsos usando embeddings do Google Gemini (`gemini-embedding-001`), banco vetorial local ChromaDB, busca semântica `Top-K`, reranking estruturado (`0–10`) e geração fundamentada (`gemini-3.5-flash-lite`) orquestrada no LangGraph (`START -> retrieve -> rerank -> generate -> END`).
+- **Configuração inicial (1ª vez):**
+  ```bash
+  cp desafios/assistente-corporativo/.env.example desafios/assistente-corporativo/.env
+  ```
+  Preencha sua `GEMINI_API_KEY` (gerada em https://aistudio.google.com/apikey) dentro de `desafios/assistente-corporativo/.env`. Esse arquivo é ignorado pelo `.gitignore`.
+- **O que executar e quando:**
+  ```bash
+  cd desafios/assistente-corporativo
 
-No Jupyter, execute todas as células em ordem. O contexto, os dados e as etapas
-do desafio estão descritos em [desafios/analise-credito/README.md](desafios/analise-credito/README.md).
+  # 1) Testes automatizados offline (sempre que mudar o código — 31 testes)
+  python -m unittest discover -s tests -v
 
-### Assistente corporativo (RAG + LangGraph)
+  # 2) Indexação no ChromaDB (obrigatório na 1ª vez ou se mudar chunks/)
+  python main.py --index --reset
 
-Instale as dependências do desafio, configure sua `GEMINI_API_KEY` em
-`desafios/assistente-corporativo/.env` (a partir do `.env.example`) e execute:
+  # 3) Pergunta única no terminal (com Top-K configurável)
+  python main.py --ask "Qual é o limite diário de reembolso para despesas com alimentação?" --top-k 5
 
-```bash
-python -m pip install -r desafios/assistente-corporativo/requirements.txt
-cd desafios/assistente-corporativo
-python -m unittest discover -s tests -v
-python main.py --index --reset
-python evaluate.py
-```
+  # 4) Modo chat interativo no terminal
+  python main.py
 
-Os detalhes das escolhas técnicas, do fluxo no LangGraph e dos comandos estão em
-[desafios/assistente-corporativo/README.md](desafios/assistente-corporativo/README.md).
+  # 5) Bateria oficial das 9 perguntas do enunciado (atualiza evidencias_testes.md e .json)
+  python evaluate.py
+  ```
+- **Guias detalhados do Desafio 2:**
+  - Guia completo e escolhas técnicas: [desafios/assistente-corporativo/README.md](desafios/assistente-corporativo/README.md)
+  - Módulos em `src/`: [desafios/assistente-corporativo/src/README.md](desafios/assistente-corporativo/src/README.md)
+  - Testes automatizados em `tests/`: [desafios/assistente-corporativo/tests/README.md](desafios/assistente-corporativo/tests/README.md)
+  - Evidências reais (9/9 acertos): [desafios/assistente-corporativo/evidencias_testes.md](desafios/assistente-corporativo/evidencias_testes.md)
