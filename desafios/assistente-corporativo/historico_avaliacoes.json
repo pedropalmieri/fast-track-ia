@@ -1,0 +1,20 @@
+[
+  {
+    "executado_em": "2026-12-24 15:42:33",
+    "llm_model": "gemini-3.5-flash-lite",
+    "embedding_model": "gemini-embedding-001",
+    "top_k": 5,
+    "top_n": 3,
+    "usar_rerank": true,
+    "status_geral": "SAUDÁVEL",
+    "recall_at_k_pct": 100.0,
+    "top1_hit_rate_pct": 100.0,
+    "reducao_ruido_pct": 62.2,
+    "protecao_fora_base_pct": 100.0,
+    "cobertura_fatos_pct": 100.0,
+    "fidelidade_media": 10.0,
+    "coerencia_media": 10.0,
+    "completude_media": 10.0,
+    "nota_geral_media": 10.0
+  }
+]
