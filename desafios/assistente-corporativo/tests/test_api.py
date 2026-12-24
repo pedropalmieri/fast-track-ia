@@ -216,6 +216,23 @@ class TestAPI(unittest.TestCase):
                 r_longo = self.client.post("/ask", json={"pergunta": "a" * 1001})
                 self.assertEqual(r_longo.status_code, 422)
 
+    def test_evaluation_latest_retorna_scorecard_e_status_indice(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg = replace(
+                carregar_config(carregar_arquivo_env=False),
+                chroma_dir=Path(tmpdir) / "chroma_eval",
+            )
+            with patch("api.carregar_config", return_value=cfg):
+                resp = self.client.get("/evaluation/latest")
+
+        self.assertEqual(resp.status_code, 200)
+        dados = resp.json()
+        self.assertIn("status_indice", dados)
+        self.assertIn("ultima_avaliacao", dados)
+        self.assertIn("resumo_perguntas", dados)
+        self.assertIn("historico", dados)
+        self.assertEqual(len(dados["resumo_perguntas"]), 9)
+
 
 if __name__ == "__main__":
     unittest.main()

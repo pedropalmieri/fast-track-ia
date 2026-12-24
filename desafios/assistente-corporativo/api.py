@@ -1,3 +1,4 @@
+import json
 import re
 import sys
 import time
@@ -325,4 +326,53 @@ def perguntar(body: PerguntaRequest):
         "chunks_recuperados": [asdict(c) for c in estado.get("chunks_recuperados", [])],
         "chunks_rerankeados": [asdict(c) for c in estado.get("chunks_rerankeados", [])],
         "chunks_selecionados": [asdict(c) for c in estado.get("chunks_selecionados", [])],
+    }
+
+
+@app.get("/evaluation/latest", tags=["Qualidade e Testes"], summary="Consultar scorecard de qualidade e evolução do RAG")
+def consultar_qualidade_rag():
+    """Retorna o diagnóstico ao vivo do índice ChromaDB, o último scorecard das 9 perguntas e o histórico de evolução."""
+    config = carregar_config()
+    status_indice = inspecionar_indice(config, incluir_texto=False)
+
+    caminho_evidencias = PASTA_PROJETO / "evidencias_testes.json"
+    caminho_historico = PASTA_PROJETO / "historico_avaliacoes.json"
+
+    ultima_avaliacao = None
+    resumo_perguntas = []
+    if caminho_evidencias.exists():
+        try:
+            dados = json.loads(caminho_evidencias.read_text(encoding="utf-8"))
+            ultima_avaliacao = {
+                "config": dados.get("config", {}),
+                "scorecard": dados.get("scorecard", {}),
+            }
+            for r in dados.get("resultados", []):
+                resumo_perguntas.append(
+                    {
+                        "id": r.get("id"),
+                        "tipo": r.get("tipo"),
+                        "pergunta": r.get("pergunta"),
+                        "chunks_esperados": r.get("chunks_esperados", []),
+                        "chunks_selecionados": [c["chunk_id"] for c in r.get("chunks_selecionados", [])],
+                        "fatos_pct": r.get("fatos", {}).get("taxa_pct") if r.get("fatos") else None,
+                        "juiz_media": r.get("juiz", {}).get("media") if r.get("juiz") else None,
+                        "status": "OK" if r.get("selecao_ok") else "Revisar",
+                    }
+                )
+        except json.JSONDecodeError:
+            logger.warning("Não foi possível ler evidencias_testes.json.")
+
+    historico = []
+    if caminho_historico.exists():
+        try:
+            historico = json.loads(caminho_historico.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            historico = []
+
+    return {
+        "status_indice": {k: v for k, v in status_indice.items() if k != "chunks"},
+        "ultima_avaliacao": ultima_avaliacao,
+        "resumo_perguntas": resumo_perguntas,
+        "historico": historico,
     }

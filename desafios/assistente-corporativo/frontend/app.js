@@ -194,7 +194,23 @@ function App() {
   const [status, setStatus] = useState(null);
   const [indexando, setIndexando] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  const [modalQualidade, setModalQualidade] = useState(false);
+  const [dadosQualidade, setDadosQualidade] = useState(null);
+  const [carregandoQualidade, setCarregandoQualidade] = useState(false);
   const fimChatRef = useRef(null);
+
+  async function abrirPainelQualidade() {
+    setModalQualidade(true);
+    setCarregandoQualidade(true);
+    try {
+      const { dados } = await apiFetch("/evaluation/latest");
+      setDadosQualidade(dados);
+    } catch {
+      setDadosQualidade(null);
+    } finally {
+      setCarregandoQualidade(false);
+    }
+  }
 
   const conversaAtiva = conversas.find((c) => c.conversation_id === conversaAtivaId);
 
@@ -473,6 +489,15 @@ function App() {
         "div",
         { className: "sidebar-footer" },
         h(
+          "button",
+          {
+            type: "button",
+            className: "quality-btn",
+            onClick: abrirPainelQualidade,
+          },
+          "Qualidade do RAG"
+        ),
+        h(
           "div",
           { className: "sidebar-links" },
           h(
@@ -686,7 +711,166 @@ function App() {
           )
         )
       )
-    )
+    ),
+
+    /* Modal de Qualidade do RAG */
+    modalQualidade &&
+      h(
+        "div",
+        {
+          className: "modal-backdrop",
+          onClick: () => setModalQualidade(false),
+        },
+        h(
+          "div",
+          {
+            className: "modal-card",
+            onClick: (e) => e.stopPropagation(),
+          },
+          h(
+            "div",
+            { className: "modal-header" },
+            h(
+              "div",
+              null,
+              h("h2", null, "Painel de Qualidade do RAG"),
+              h("p", null, "Saúde do índice ChromaDB, métricas de busca e avaliação das 9 perguntas")
+            ),
+            h(
+              "button",
+              {
+                type: "button",
+                className: "modal-close",
+                onClick: () => setModalQualidade(false),
+              },
+              "×"
+            )
+          ),
+          carregandoQualidade
+            ? h("div", { className: "modal-body" }, "Carregando indicadores...")
+            : !dadosQualidade
+            ? h("div", { className: "modal-body" }, "Não foi possível carregar os indicadores.")
+            : (() => {
+                const idx = dadosQualidade.status_indice || {};
+                const sc = (dadosQualidade.ultima_avaliacao && dadosQualidade.ultima_avaliacao.scorecard) || null;
+                const cfg = (dadosQualidade.ultima_avaliacao && dadosQualidade.ultima_avaliacao.config) || {};
+                const perguntas = dadosQualidade.resumo_perguntas || [];
+                return h(
+                  "div",
+                  { className: "modal-body" },
+                  h(
+                    "div",
+                    { className: "kpi-grid" },
+                    h(
+                      "div",
+                      { className: "kpi-card" },
+                      h("span", { className: "kpi-label" }, "Índice ChromaDB"),
+                      h(
+                        "strong",
+                        { className: idx.precisa_reindexar ? "kpi-warn" : "kpi-ok" },
+                        idx.precisa_reindexar
+                          ? `Reindexar (${idx.total_chunks_indexados}/${idx.total_arquivos_chunks})`
+                          : `Sincronizado (${idx.total_chunks_indexados}/${idx.total_arquivos_chunks})`
+                      )
+                    ),
+                    sc &&
+                      h(
+                        "div",
+                        { className: "kpi-card" },
+                        h("span", { className: "kpi-label" }, `Recall@${cfg.top_k || 5} / Top-1`),
+                        h(
+                          "strong",
+                          { className: "kpi-ok" },
+                          `${sc.retrieval.recall_at_k_pct}% / ${sc.retrieval.top1_hit_rate_pct}%`
+                        )
+                      ),
+                    sc &&
+                      h(
+                        "div",
+                        { className: "kpi-card" },
+                        h("span", { className: "kpi-label" }, "Redução de ruído"),
+                        h("strong", null, `${sc.reranking.reducao_ruido_pct}%`)
+                      ),
+                    sc &&
+                      h(
+                        "div",
+                        { className: "kpi-card" },
+                        h("span", { className: "kpi-label" }, "Fatos / Nota Juiz"),
+                        h(
+                          "strong",
+                          { className: "kpi-ok" },
+                          `${sc.respostas.cobertura_fatos_pct}% · ${
+                            sc.respostas.nota_geral_media !== null
+                              ? sc.respostas.nota_geral_media + "/10"
+                              : "-"
+                          }`
+                        )
+                      )
+                  ),
+                  sc &&
+                    h(
+                      "div",
+                      { className: "diag-box" },
+                      h("strong", null, `Status geral: ${sc.status_geral}`),
+                      h(
+                        "ul",
+                        null,
+                        (sc.recomendacoes || []).map((rec, i) => h("li", { key: i }, rec))
+                      )
+                    ),
+                  perguntas.length > 0 &&
+                    h(
+                      "div",
+                      { className: "table-wrap" },
+                      h(
+                        "table",
+                        { className: "eval-table" },
+                        h(
+                          "thead",
+                          null,
+                          h(
+                            "tr",
+                            null,
+                            h("th", null, "#"),
+                            h("th", null, "Cenário"),
+                            h("th", null, "Chunks"),
+                            h("th", null, "Fatos"),
+                            h("th", null, "Juiz"),
+                            h("th", null, "Status")
+                          )
+                        ),
+                        h(
+                          "tbody",
+                          null,
+                          perguntas.map((p) =>
+                            h(
+                              "tr",
+                              { key: p.id },
+                              h("td", null, p.id),
+                              h("td", null, p.tipo),
+                              h(
+                                "td",
+                                null,
+                                p.chunks_selecionados.length > 0
+                                  ? p.chunks_selecionados.join(", ")
+                                  : "Nenhum (RF07)"
+                              ),
+                              h("td", null, p.fatos_pct !== null ? `${p.fatos_pct}%` : "-"),
+                              h("td", null, p.juiz_media !== null ? `${p.juiz_media}/10` : "-"),
+                              h(
+                                "td",
+                                { className: p.status === "OK" ? "st-ok" : "st-warn" },
+                                p.status
+                              )
+                            )
+                          )
+                        )
+                      )
+                    )
+                );
+              })()
+        )
+      )
   );
 }
 
