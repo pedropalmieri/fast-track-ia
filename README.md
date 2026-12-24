@@ -135,7 +135,8 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
   python evaluate.py
   ```
 - **Guias detalhados do Desafio 2:**
-  - Guia completo e escolhas técnicas: [desafios/assistente-corporativo/README.md](desafios/assistente-corporativo/README.md)
+  - Guia geral e escolhas técnicas: [desafios/assistente-corporativo/README.md](desafios/assistente-corporativo/README.md)
+  - Passo a passo completo (criação, ChromaDB, validação do Gemini e testes): [desafios/assistente-corporativo/PASSO_A_PASSO.md](desafios/assistente-corporativo/PASSO_A_PASSO.md)
   - Módulos em `src/`: [desafios/assistente-corporativo/src/README.md](desafios/assistente-corporativo/src/README.md)
   - Testes automatizados em `tests/`: [desafios/assistente-corporativo/tests/README.md](desafios/assistente-corporativo/tests/README.md)
   - Evidências reais (9/9 acertos): [desafios/assistente-corporativo/evidencias_testes.md](desafios/assistente-corporativo/evidencias_testes.md)
