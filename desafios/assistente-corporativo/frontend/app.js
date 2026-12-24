@@ -1,6 +1,9 @@
 const { useState, useEffect, useRef } = React;
 const h = React.createElement;
 
+const MAX_PERGUNTA_CHARS = 1000;
+const REQUEST_TIMEOUT_MS = 45000;
+
 const EXEMPLOS = [
   {
     tag: "Pergunta direta",
@@ -19,6 +22,75 @@ const EXEMPLOS = [
     texto: "A empresa permite que o colaborador leve um acompanhante durante a viagem corporativa?",
   },
 ];
+
+// Log estruturado no console do navegador (F12 -> Console) com histórico em memória.
+window.__assistenteLogs = window.__assistenteLogs || [];
+
+function logFront(nivel, evento, detalhes = {}) {
+  const registro = {
+    hora: new Date().toLocaleTimeString("pt-BR"),
+    nivel,
+    evento,
+    ...detalhes,
+  };
+  window.__assistenteLogs.push(registro);
+  if (window.__assistenteLogs.length > 50) {
+    window.__assistenteLogs.shift();
+  }
+
+  const fn =
+    nivel === "error"
+      ? console.error
+      : nivel === "warn"
+      ? console.warn
+      : console.info;
+  fn(`[Assistente Front | ${registro.hora}] ${evento}`, detalhes);
+}
+
+// Wrapper de fetch com timeout, leitura de X-Request-ID e log automático de toda rota.
+async function apiFetch(url, options = {}) {
+  const metodo = (options.method || "GET").toUpperCase();
+  const inicio = performance.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  logFront("info", `REQ ${metodo} ${url}`);
+
+  try {
+    const resp = await fetch(url, { ...options, signal: controller.signal });
+    const duracaoMs = Number((performance.now() - inicio).toFixed(1));
+    const requestId = resp.headers.get("X-Request-ID") || "-";
+    let dados = null;
+    try {
+      dados = await resp.json();
+    } catch {
+      dados = null;
+    }
+
+    logFront(resp.ok ? "info" : "warn", `RES ${metodo} ${url}`, {
+      status: resp.status,
+      requestId,
+      duracaoMs,
+    });
+
+    if (!resp.ok) {
+      const msg = (dados && dados.detail) || `Erro HTTP ${resp.status} ao consultar a API.`;
+      throw new Error(msg);
+    }
+
+    return { dados, requestId, duracaoMs };
+  } catch (erro) {
+    const duracaoMs = Number((performance.now() - inicio).toFixed(1));
+    if (erro.name === "AbortError") {
+      logFront("error", `TIMEOUT ${metodo} ${url}`, { duracaoMs });
+      throw new Error("A requisição demorou mais que o esperado. Tente novamente.");
+    }
+    logFront("error", `ERR ${metodo} ${url}`, { erro: erro.message, duracaoMs });
+    throw erro;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // Renderiza **negrito** de forma segura sem usar innerHTML.
 function renderTextoFormatado(texto) {
@@ -53,8 +125,10 @@ function Mensagem({ item }) {
           ? "bubble bubble-bot bubble-error"
           : "bubble bubble-bot",
       },
+      item.bloqueado_guardrail &&
+        h("div", { className: "guardrail-tag" }, "Guardrail de segurança ativado"),
       h("div", null, renderTextoFormatado(item.conteudo)),
-      (fontes.length > 0 || rerankeados.length > 0) &&
+      (fontes.length > 0 || rerankeados.length > 0 || item.requestId) &&
         h(
           "div",
           { className: "msg-footer" },
@@ -97,6 +171,12 @@ function Mensagem({ item }) {
                   );
                 })
               )
+            ),
+          item.requestId &&
+            h(
+              "div",
+              { className: "req-meta" },
+              `req: ${item.requestId} · ${item.duracaoMs} ms`
             )
         )
     )
@@ -120,8 +200,8 @@ function App() {
 
   async function carregarStatus() {
     try {
-      const res = await fetch("/health");
-      if (res.ok) setStatus(await res.json());
+      const { dados } = await apiFetch("/health");
+      setStatus(dados);
     } catch {
       setStatus(null);
     }
@@ -131,14 +211,17 @@ function App() {
     if (indexando) return;
     setIndexando(true);
     try {
-      const res = await fetch("/index", {
+      await apiFetch("/index", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reset: true }),
       });
-      if (res.ok) {
-        await carregarStatus();
-      }
+      await carregarStatus();
+    } catch (erro) {
+      setMensagens((prev) => [
+        ...prev,
+        { autor: "assistente", conteudo: `Erro ao indexar: ${erro.message}`, erro: true },
+      ]);
     } finally {
       setIndexando(false);
     }
@@ -146,25 +229,21 @@ function App() {
 
   async function carregarConversas(selecionarPrimeira = false) {
     try {
-      const res = await fetch("/conversations");
-      if (!res.ok) return;
-      const dados = await res.json();
+      const { dados } = await apiFetch("/conversations");
       setConversas(dados.conversas || []);
 
       if (selecionarPrimeira && dados.conversas && dados.conversas.length > 0) {
         abrirConversa(dados.conversas[0].conversation_id);
       }
     } catch {
-      // Aguarda API ficar disponível.
+      // Erro já registrado no console por apiFetch.
     }
   }
 
   async function abrirConversa(conversationId) {
     setConversaAtivaId(conversationId);
     try {
-      const res = await fetch(`/conversations/${conversationId}`);
-      if (!res.ok) return;
-      const dados = await res.json();
+      const { dados } = await apiFetch(`/conversations/${conversationId}`);
       setMensagens(dados.mensagens || []);
     } catch {
       setMensagens([]);
@@ -172,26 +251,28 @@ function App() {
   }
 
   async function criarNovaConversa() {
-    const res = await fetch("/conversations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
-    });
-    if (!res.ok) return null;
-
-    const nova = await res.json();
-    setConversas((prev) => [nova, ...prev]);
-    setConversaAtivaId(nova.conversation_id);
-    setMensagens([]);
-    return nova.conversation_id;
+    try {
+      const { dados: nova } = await apiFetch("/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      setConversas((prev) => [nova, ...prev]);
+      setConversaAtivaId(nova.conversation_id);
+      setMensagens([]);
+      return nova.conversation_id;
+    } catch {
+      return null;
+    }
   }
 
   async function removerConversa(event, conversationId) {
     event.stopPropagation();
-    const res = await fetch(`/conversations/${conversationId}`, {
-      method: "DELETE",
-    });
-    if (!res.ok) return;
+    try {
+      await apiFetch(`/conversations/${conversationId}`, { method: "DELETE" });
+    } catch {
+      return;
+    }
 
     const restantes = conversas.filter((c) => c.conversation_id !== conversationId);
     setConversas(restantes);
@@ -209,11 +290,13 @@ function App() {
     if (!conversaAtivaId || !navigator.clipboard) return;
     navigator.clipboard.writeText(conversaAtivaId).then(() => {
       setCopiado(true);
+      logFront("info", "conversation_id copiado", { conversationId: conversaAtivaId });
       setTimeout(() => setCopiado(false), 1500);
     });
   }
 
   useEffect(() => {
+    logFront("info", "Aplicação React iniciada");
     carregarStatus();
     carregarConversas(true);
   }, []);
@@ -228,6 +311,32 @@ function App() {
     const texto = (textoEnviado ?? pergunta).trim();
     if (!texto || carregando) return;
 
+    if (texto.length > MAX_PERGUNTA_CHARS) {
+      logFront("warn", "Guardrail front: pergunta excedeu limite", { tamanho: texto.length });
+      setMensagens((prev) => [
+        ...prev,
+        {
+          autor: "assistente",
+          conteudo: `A pergunta excede o limite de ${MAX_PERGUNTA_CHARS} caracteres.`,
+          erro: true,
+        },
+      ]);
+      return;
+    }
+
+    if (status && status.chunks_indexados === 0) {
+      logFront("warn", "Guardrail front: tentativa de consulta com ChromaDB vazio");
+      setMensagens((prev) => [
+        ...prev,
+        {
+          autor: "assistente",
+          conteudo: "O ChromaDB ainda está vazio. Clique em 'Indexar base' no topo antes de perguntar.",
+          erro: true,
+        },
+      ]);
+      return;
+    }
+
     setPergunta("");
     setCarregando(true);
 
@@ -240,20 +349,18 @@ function App() {
 
       setMensagens((prev) => [...prev, { autor: "usuario", conteudo: texto }]);
 
-      const resp = await fetch(`/conversations/${idAtual}/messages`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          pergunta: texto,
-          top_k: Number(topK),
-          usar_rerank: usarRerank,
-        }),
-      });
-
-      const dados = await resp.json();
-      if (!resp.ok) {
-        throw new Error(dados.detail || "Erro ao consultar a API.");
-      }
+      const { dados, requestId, duracaoMs } = await apiFetch(
+        `/conversations/${idAtual}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pergunta: texto,
+            top_k: Number(topK),
+            usar_rerank: usarRerank,
+          }),
+        }
+      );
 
       setMensagens((prev) => [
         ...prev,
@@ -261,7 +368,10 @@ function App() {
           autor: "assistente",
           conteudo: dados.resposta,
           fontes: dados.fontes,
+          bloqueado_guardrail: dados.bloqueado_guardrail,
           chunks_rerankeados: dados.chunks_rerankeados,
+          requestId,
+          duracaoMs,
         },
       ]);
 
@@ -381,7 +491,7 @@ function App() {
             "Status Índice"
           )
         ),
-        h("div", { className: "sidebar-stack" }, "RAG · LangGraph · Gemini · ChromaDB")
+        h("div", { className: "sidebar-stack" }, "RAG · LangGraph · Gemini · ChromaDB · SQLite")
       )
     ),
 
@@ -464,7 +574,7 @@ function App() {
                 h(
                   "p",
                   null,
-                  "Pergunte sobre limites de alimentação e hospedagem, prazos de prestação de contas, adiantamentos, passagens ou exceções. O assistente consulta os 15 chunks indexados no ChromaDB, aplica reranking e cita exatamente as fontes usadas."
+                  "Pergunte sobre limites de alimentação e hospedagem, prazos de prestação de contas, adiantamentos, passagens ou exceções. O assistente consulta os 15 chunks indexados no ChromaDB, aplica reranking, guardrails e cita exatamente as fontes usadas."
                 ),
                 h(
                   "div",
@@ -547,13 +657,18 @@ function App() {
                 "Reranking ativo (RF04)"
               )
             ),
-            h("span", { className: "controls-hint" }, "Pressione Enter para enviar")
+            h(
+              "span",
+              { className: "controls-hint" },
+              `${pergunta.length}/${MAX_PERGUNTA_CHARS} · Enter para enviar`
+            )
           ),
           h(
             "div",
             { className: "input-box" },
             h("input", {
               type: "text",
+              maxLength: MAX_PERGUNTA_CHARS,
               placeholder: "Digite sua pergunta sobre a política de viagens e reembolsos...",
               value: pergunta,
               onChange: (e) => setPergunta(e.target.value),
