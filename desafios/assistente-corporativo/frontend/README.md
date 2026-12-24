@@ -1,0 +1,72 @@
+# Front-end do Chat em React (`frontend/`)
+
+- **Autor:** Pedro Palmieri (`pedropalmieri`)
+- **Endereço local:** `http://localhost:8000/` (servido diretamente pela API FastAPI em `api.py`)
+- **Contrato das rotas consumidas:** [../CONTRATO_API.md](../CONTRATO_API.md)
+
+Esta pasta contém uma interface web de chat feita com **React 18** para facilitar a demonstração e o teste interativo do Assistente Corporativo no navegador, com suporte a múltiplas conversas salvas por `conversation_id`.
+
+---
+
+## 1. Por que fiz sem Node.js / Vite
+
+Escolhi usar **React 18** carregado diretamente em [index.html](index.html) com `React.createElement` em [app.js](app.js) por dois motivos simples:
+- quem clonar o repositório só precisa de **Python** (não precisa instalar Node.js nem baixar `node_modules`);
+- um único comando (`uvicorn api:app --reload`) já sobe a API, o Swagger (`/docs`) e o chat web (`/`).
+
+---
+
+## 2. O que cada arquivo faz
+
+| Arquivo | Papel |
+|---|---|
+| [index.html](index.html) | Estrutura HTML da página, carrega a fonte `Inter`, o React 18 / ReactDOM 18, [styles.css](styles.css) e [app.js](app.js) |
+| [app.js](app.js) | Toda a lógica em React (`useState`, `useEffect`, `useRef`), comunicação com a API via `fetch` e renderização dos componentes |
+| [styles.css](styles.css) | Layout responsivo de duas colunas (barra lateral escura + área de chat clara), bolhas de mensagem, pills de status e animação de carregamento |
+
+---
+
+## 3. Componentes e funções em `app.js`
+
+- **`EXEMPLOS`**: lista com 4 perguntas prontas para demonstração rápida na tela inicial (`Pergunta direta`, `Múltiplos chunks`, `Cálculo de regra` e `Fora da base / RF07`).
+- **`renderTextoFormatado(texto)`**: transforma trechos entre `**...**` em `<strong>` usando `React.createElement`, sem usar `innerHTML` (evitando risco de XSS).
+- **`Mensagem({ item })`**: desenha cada bolha do chat com avatar (`PP` para o colaborador, `IA` para o assistente), tags das fontes (`Chunk 005`, `Chunk 006`) e o bloco expansível **"Ver rastreio do RAG"** mostrando a similaridade e a nota de reranking de cada chunk avaliado.
+- **`App()`**: componente principal que controla:
+  - lista de conversas da sessão (`conversas`) e conversa selecionada (`conversaAtivaId`);
+  - histórico de mensagens da conversa aberta (`mensagens`);
+  - controles de `Top-K` (`3`, `5` ou `8`) e `Reranking ativo (RF04)`;
+  - status da base (`chunks_indexados` e modelo Gemini) e botão **"Indexar base"** quando o ChromaDB está zerado;
+  - botão para copiar o `conversation_id` ativo para a área de transferência (prático para colar direto no Postman ou Swagger).
+
+---
+
+## 4. Fluxo de interação (o que o front chama na API)
+
+1. **Ao abrir `http://localhost:8000/`:**
+   - chama `GET /health` para preencher os selos de status (`15/15 chunks` e modelo `gemini-3.5-flash-lite`);
+   - chama `GET /conversations` para listar as conversas salvas do usuário `pedropalmieri` e abre a mais recente automaticamente via `GET /conversations/{conversation_id}`.
+2. **Ao clicar em `+ Nova conversa`:**
+   - chama `POST /conversations`, recebe um novo `conversation_id`, coloca a conversa no topo da barra lateral e limpa a tela de mensagens.
+3. **Ao enviar uma pergunta (digitando ou clicando em um card de exemplo):**
+   - se ainda não houver conversa ativa, cria uma com `POST /conversations`;
+   - envia `POST /conversations/{conversation_id}/messages` com `pergunta`, `top_k` e `usar_rerank`;
+   - exibe o indicador animado (*"Consultando ChromaDB e gerando resposta..."*);
+   - ao receber o JSON de volta, renderiza a resposta, as tags das fontes, o rastreio dos chunks avaliados e atualiza a barra lateral (que passa a mostrar o início da 1ª pergunta como título da conversa).
+4. **Ao clicar em outra conversa na barra lateral:**
+   - chama `GET /conversations/{conversation_id}` e recarrega todas as mensagens salvas no SQLite para aquele chat.
+5. **Ao clicar em `×` em uma conversa:**
+   - chama `DELETE /conversations/{conversation_id}` e remove a conversa da barra lateral e do SQLite.
+6. **Se o ChromaDB estiver vazio (`0/15 chunks`):**
+   - aparece o botão **"Indexar base"** no topo; ao clicar, ele chama `POST /index` com `{"reset": true}` e atualiza o selo para `15/15 chunks`.
+
+---
+
+## 5. Como rodar e visualizar
+
+Dentro de `desafios/assistente-corporativo/` com a `.venv` ativada:
+
+```bash
+uvicorn api:app --reload
+```
+
+Abra http://localhost:8000/ no navegador.
