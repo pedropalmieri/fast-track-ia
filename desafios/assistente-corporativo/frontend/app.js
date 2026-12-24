@@ -154,20 +154,58 @@ function Mensagem({ item }) {
                 "ul",
                 { className: "chunk-list" },
                 rerankeados.map((c) => {
-                  const nota =
-                    c.nota_rerank !== null && c.nota_rerank !== undefined
-                      ? ` · rerank ${c.nota_rerank.toFixed(1)}/10`
-                      : "";
-                  const motivo = c.motivo_rerank ? ` — ${c.motivo_rerank}` : "";
+                  const simPct = Math.max(0, Math.min(100, Number((c.similaridade * 100).toFixed(1))));
+                  const temNota = c.nota_rerank !== null && c.nota_rerank !== undefined;
+                  const notaPct = temNota ? Math.max(0, Math.min(100, c.nota_rerank * 10)) : 0;
+                  const aprovado = fontes.includes(c.chunk_id);
                   return h(
                     "li",
-                    { key: c.chunk_id },
+                    {
+                      key: c.chunk_id,
+                      className: aprovado ? "chunk-card chunk-card-ok" : "chunk-card chunk-card-off",
+                    },
                     h(
-                      "span",
-                      { className: "chunk-score" },
-                      `Chunk ${c.chunk_id} (${c.titulo})`
+                      "div",
+                      { className: "chunk-card-head" },
+                      h("span", { className: "chunk-score" }, `Chunk ${c.chunk_id} · ${c.titulo}`),
+                      h(
+                        "span",
+                        { className: aprovado ? "badge-ok" : "badge-drop" },
+                        aprovado ? "Aprovado" : "Descartado"
+                      )
                     ),
-                    ` · sim. ${c.similaridade.toFixed(2)}${nota}${motivo}`
+                    h(
+                      "div",
+                      { className: "mini-bars" },
+                      h(
+                        "div",
+                        { className: "mini-bar-row" },
+                        h("span", { className: "mini-bar-label" }, "Vetorial"),
+                        h(
+                          "div",
+                          { className: "bar-track" },
+                          h("div", { className: "bar-fill bar-vec", style: { width: `${simPct}%` } })
+                        ),
+                        h("span", { className: "mini-bar-val" }, `${simPct}%`)
+                      ),
+                      temNota &&
+                        h(
+                          "div",
+                          { className: "mini-bar-row" },
+                          h("span", { className: "mini-bar-label" }, "Rerank"),
+                          h(
+                            "div",
+                            { className: "bar-track" },
+                            h("div", {
+                              className: aprovado ? "bar-fill bar-ok" : "bar-fill bar-drop",
+                              style: { width: `${notaPct}%` },
+                            })
+                          ),
+                          h("span", { className: "mini-bar-val" }, `${c.nota_rerank.toFixed(1)}/10`)
+                        )
+                    ),
+                    c.motivo_rerank &&
+                      h("div", { className: "chunk-reason" }, c.motivo_rerank)
                   );
                 })
               )
@@ -195,20 +233,88 @@ function App() {
   const [indexando, setIndexando] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [modalQualidade, setModalQualidade] = useState(false);
+  const [abaModal, setAbaModal] = useState("scorecard");
   const [dadosQualidade, setDadosQualidade] = useState(null);
   const [carregandoQualidade, setCarregandoQualidade] = useState(false);
+  const [raioXAtivo, setRaioXAtivo] = useState(null);
+  const [perguntaRaioX, setPerguntaRaioX] = useState("");
+  const [topKRaioX, setTopKRaioX] = useState(5);
+  const [notaMinRaioX, setNotaMinRaioX] = useState(3.0);
+  const [rerankRaioX, setRerankRaioX] = useState(true);
+  const [simulandoRaioX, setSimulandoRaioX] = useState(false);
+  const [erroRaioX, setErroRaioX] = useState("");
   const fimChatRef = useRef(null);
 
-  async function abrirPainelQualidade() {
+  function selecionarPerguntaRaioX(p) {
+    if (!p || !p.raio_x) return;
+    setRaioXAtivo({
+      origem: `Evidência oficial · Pergunta #${p.id} (${p.tipo})`,
+      pergunta: p.pergunta,
+      chunks_esperados: p.chunks_esperados || [],
+      ...p.raio_x,
+    });
+    setPerguntaRaioX(p.pergunta);
+    setErroRaioX("");
+    setAbaModal("raiox");
+  }
+
+  async function abrirPainelQualidade(abaInicial = "scorecard") {
     setModalQualidade(true);
+    setAbaModal(abaInicial);
     setCarregandoQualidade(true);
     try {
       const { dados } = await apiFetch("/evaluation/latest");
       setDadosQualidade(dados);
+      const lista = (dados && dados.resumo_perguntas) || [];
+      if (lista.length > 0 && !raioXAtivo) {
+        const primeira = lista[0];
+        if (primeira.raio_x) {
+          setRaioXAtivo({
+            origem: `Evidência oficial · Pergunta #${primeira.id} (${primeira.tipo})`,
+            pergunta: primeira.pergunta,
+            chunks_esperados: primeira.chunks_esperados || [],
+            ...primeira.raio_x,
+          });
+          setPerguntaRaioX(primeira.pergunta);
+        }
+      }
     } catch {
       setDadosQualidade(null);
     } finally {
       setCarregandoQualidade(false);
+    }
+  }
+
+  async function simularBuscaVetorial(event) {
+    if (event) event.preventDefault();
+    const texto = perguntaRaioX.trim();
+    if (!texto || simulandoRaioX) return;
+    setSimulandoRaioX(true);
+    setErroRaioX("");
+    try {
+      const { dados, requestId, duracaoMs } = await apiFetch("/debug/retrieval", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pergunta: texto,
+          top_k: Number(topKRaioX),
+          top_n: 3,
+          nota_minima: Number(notaMinRaioX),
+          usar_rerank: rerankRaioX,
+        }),
+      });
+      setRaioXAtivo({
+        origem: `Simulação ao vivo · req ${requestId} (${duracaoMs} ms)`,
+        pergunta: dados.pergunta,
+        chunks_esperados: [],
+        etapa_1_busca_vetorial: dados.etapa_1_busca_vetorial,
+        etapa_2_reranking: dados.etapa_2_reranking,
+        resumo_filtro: dados.resumo_filtro,
+      });
+    } catch (erro) {
+      setErroRaioX(erro.message);
+    } finally {
+      setSimulandoRaioX(false);
     }
   }
 
@@ -493,9 +599,9 @@ function App() {
           {
             type: "button",
             className: "quality-btn",
-            onClick: abrirPainelQualidade,
+            onClick: () => abrirPainelQualidade("scorecard"),
           },
-          "Qualidade do RAG"
+          "Qualidade e Busca Vetorial"
         ),
         h(
           "div",
@@ -713,7 +819,7 @@ function App() {
       )
     ),
 
-    /* Modal de Qualidade do RAG */
+    /* Modal de Qualidade e Raio-X da Busca Vetorial */
     modalQualidade &&
       h(
         "div",
@@ -724,7 +830,7 @@ function App() {
         h(
           "div",
           {
-            className: "modal-card",
+            className: "modal-card modal-card-wide",
             onClick: (e) => e.stopPropagation(),
           },
           h(
@@ -733,8 +839,12 @@ function App() {
             h(
               "div",
               null,
-              h("h2", null, "Painel de Qualidade do RAG"),
-              h("p", null, "Saúde do índice ChromaDB, métricas de busca e avaliação das 9 perguntas")
+              h("h2", null, "Qualidade do RAG & Raio-X da Busca Vetorial"),
+              h(
+                "p",
+                null,
+                "Visualize o scorecard geral, compare busca vetorial vs. reranking e teste perguntas ao vivo"
+              )
             ),
             h(
               "button",
@@ -746,6 +856,28 @@ function App() {
               "×"
             )
           ),
+          h(
+            "div",
+            { className: "modal-tabs" },
+            h(
+              "button",
+              {
+                type: "button",
+                className: abaModal === "scorecard" ? "tab-btn tab-btn-active" : "tab-btn",
+                onClick: () => setAbaModal("scorecard"),
+              },
+              "1. Scorecard & 9 Perguntas"
+            ),
+            h(
+              "button",
+              {
+                type: "button",
+                className: abaModal === "raiox" ? "tab-btn tab-btn-active" : "tab-btn",
+                onClick: () => setAbaModal("raiox"),
+              },
+              "2. Raio-X da Busca Vetorial & Ranking"
+            )
+          ),
           carregandoQualidade
             ? h("div", { className: "modal-body" }, "Carregando indicadores...")
             : !dadosQualidade
@@ -755,6 +887,268 @@ function App() {
                 const sc = (dadosQualidade.ultima_avaliacao && dadosQualidade.ultima_avaliacao.scorecard) || null;
                 const cfg = (dadosQualidade.ultima_avaliacao && dadosQualidade.ultima_avaliacao.config) || {};
                 const perguntas = dadosQualidade.resumo_perguntas || [];
+
+                if (abaModal === "raiox") {
+                  const rx = raioXAtivo;
+                  const resumo = (rx && rx.resumo_filtro) || null;
+                  const etapa1 = (rx && rx.etapa_1_busca_vetorial) || [];
+                  const etapa2 = (rx && rx.etapa_2_reranking) || [];
+                  return h(
+                    "div",
+                    { className: "modal-body" },
+                    h(
+                      "form",
+                      { className: "sim-box", onSubmit: simularBuscaVetorial },
+                      h(
+                        "div",
+                        { className: "sim-row" },
+                        h("input", {
+                          type: "text",
+                          className: "sim-input",
+                          maxLength: MAX_PERGUNTA_CHARS,
+                          placeholder: "Digite qualquer pergunta para ver a busca vetorial e o reranking ao vivo...",
+                          value: perguntaRaioX,
+                          onChange: (e) => setPerguntaRaioX(e.target.value),
+                          disabled: simulandoRaioX,
+                        }),
+                        h(
+                          "button",
+                          {
+                            type: "submit",
+                            className: "sim-btn",
+                            disabled: simulandoRaioX || !perguntaRaioX.trim(),
+                          },
+                          simulandoRaioX ? "Simulando..." : "Simular busca"
+                        )
+                      ),
+                      h(
+                        "div",
+                        { className: "sim-controls" },
+                        h(
+                          "label",
+                          null,
+                          "Top-K (ChromaDB): ",
+                          h(
+                            "select",
+                            {
+                              value: topKRaioX,
+                              onChange: (e) => setTopKRaioX(Number(e.target.value)),
+                            },
+                            h("option", { value: 3 }, "3"),
+                            h("option", { value: 5 }, "5"),
+                            h("option", { value: 8 }, "8"),
+                            h("option", { value: 10 }, "10")
+                          )
+                        ),
+                        h(
+                          "label",
+                          null,
+                          "Nota de corte: ",
+                          h(
+                            "select",
+                            {
+                              value: notaMinRaioX,
+                              onChange: (e) => setNotaMinRaioX(Number(e.target.value)),
+                            },
+                            h("option", { value: 2.0 }, "2.0 / 10"),
+                            h("option", { value: 3.0 }, "3.0 / 10 (padrão)"),
+                            h("option", { value: 5.0 }, "5.0 / 10"),
+                            h("option", { value: 7.0 }, "7.0 / 10")
+                          )
+                        ),
+                        h(
+                          "label",
+                          null,
+                          h("input", {
+                            type: "checkbox",
+                            checked: rerankRaioX,
+                            onChange: (e) => setRerankRaioX(e.target.checked),
+                          }),
+                          " Aplicar Reranking (RF04)"
+                        )
+                      ),
+                      perguntas.length > 0 &&
+                        h(
+                          "div",
+                          { className: "preset-row" },
+                          h("span", { className: "preset-label" }, "Inspecionar perguntas oficiais:"),
+                          perguntas.map((p) =>
+                            h(
+                              "button",
+                              {
+                                key: p.id,
+                                type: "button",
+                                className:
+                                  rx && rx.pergunta === p.pergunta
+                                    ? "preset-chip preset-chip-active"
+                                    : "preset-chip",
+                                onClick: () => selecionarPerguntaRaioX(p),
+                                title: p.pergunta,
+                              },
+                              `P${p.id} · ${p.tipo.split(" ")[0]}`
+                            )
+                          )
+                        )
+                    ),
+                    erroRaioX && h("div", { className: "sim-error" }, `Erro na simulação: ${erroRaioX}`),
+                    rx &&
+                      resumo &&
+                      h(
+                        "div",
+                        { className: "raiox-wrap" },
+                        h(
+                          "div",
+                          { className: "raiox-meta" },
+                          h("strong", null, rx.pergunta),
+                          h("span", null, rx.origem)
+                        ),
+                        h(
+                          "div",
+                          { className: "funnel-grid" },
+                          h(
+                            "div",
+                            { className: "funnel-step" },
+                            h("span", { className: "funnel-tag" }, "Etapa 1 · ChromaDB"),
+                            h("strong", null, `${resumo.total_recuperados} chunks recuperados`),
+                            h("small", null, "Ordenados por similaridade de cosseno")
+                          ),
+                          h("div", { className: "funnel-arrow" }, "→"),
+                          h(
+                            "div",
+                            { className: "funnel-step" },
+                            h("span", { className: "funnel-tag" }, "Etapa 2 · Reranker Gemini"),
+                            h(
+                              "strong",
+                              null,
+                              resumo.usar_rerank
+                                ? `Corte >= ${resumo.nota_minima.toFixed(1)}/10`
+                                : "Reranking desligado"
+                            ),
+                            h("small", null, `${resumo.total_descartados} descartados (${resumo.reducao_ruido_pct}% menos ruído)`)
+                          ),
+                          h("div", { className: "funnel-arrow" }, "→"),
+                          h(
+                            "div",
+                            {
+                              className: resumo.dispararia_rf07
+                                ? "funnel-step funnel-step-warn"
+                                : "funnel-step funnel-step-ok",
+                            },
+                            h("span", { className: "funnel-tag" }, "Etapa 3 · Contexto final"),
+                            h(
+                              "strong",
+                              null,
+                              resumo.dispararia_rf07
+                                ? "0 aprovados → RF07"
+                                : `${resumo.total_aprovados} chunks aprovados`
+                            ),
+                            h(
+                              "small",
+                              null,
+                              resumo.dispararia_rf07
+                                ? "Sem contexto suficiente (evita alucinação)"
+                                : "Enviados ao prompt de geração"
+                            )
+                          )
+                        ),
+                        h(
+                          "div",
+                          { className: "rank-columns" },
+                          h(
+                            "div",
+                            { className: "rank-col" },
+                            h("h3", null, "Antes: Busca Vetorial (ChromaDB)"),
+                            etapa1.map((c) =>
+                              h(
+                                "div",
+                                { key: c.chunk_id, className: "rank-item" },
+                                h(
+                                  "div",
+                                  { className: "rank-item-top" },
+                                  h("span", { className: "rank-pos" }, `#${c.posicao_vetorial}`),
+                                  h("strong", null, `Chunk ${c.chunk_id} · ${c.titulo}`),
+                                  h("span", { className: "rank-val-vec" }, `${c.similaridade_pct}%`)
+                                ),
+                                h(
+                                  "div",
+                                  { className: "bar-track bar-track-lg" },
+                                  h("div", {
+                                    className: "bar-fill bar-vec",
+                                    style: { width: `${Math.max(2, Math.min(100, c.similaridade_pct))}%` },
+                                  })
+                                ),
+                                h(
+                                  "div",
+                                  { className: "rank-sub" },
+                                  `distância cosseno: ${c.distancia_cosseno} · ${c.trecho}`
+                                )
+                              )
+                            )
+                          ),
+                          h(
+                            "div",
+                            { className: "rank-col" },
+                            h("h3", null, "Depois: Ranking Final (Pós-Rerank)"),
+                            etapa2.map((c) => {
+                              const notaPct =
+                                c.nota_rerank !== null && c.nota_rerank !== undefined
+                                  ? Math.max(2, Math.min(100, c.nota_rerank * 10))
+                                  : Math.max(2, Math.min(100, c.similaridade_pct));
+                              const shiftText =
+                                c.variacao_posicao > 0
+                                  ? `↑ +${c.variacao_posicao}`
+                                  : c.variacao_posicao < 0
+                                  ? `↓ ${c.variacao_posicao}`
+                                  : "=";
+                              const shiftClass =
+                                c.variacao_posicao > 0
+                                  ? "shift-up"
+                                  : c.variacao_posicao < 0
+                                  ? "shift-down"
+                                  : "shift-eq";
+                              return h(
+                                "div",
+                                {
+                                  key: c.chunk_id,
+                                  className: c.aprovado
+                                    ? "rank-item rank-item-ok"
+                                    : "rank-item rank-item-drop",
+                                },
+                                h(
+                                  "div",
+                                  { className: "rank-item-top" },
+                                  h("span", { className: "rank-pos" }, `#${c.posicao_rerank}`),
+                                  h("span", { className: `shift-badge ${shiftClass}` }, shiftText),
+                                  h("strong", null, `Chunk ${c.chunk_id} · ${c.titulo}`),
+                                  h(
+                                    "span",
+                                    { className: c.aprovado ? "badge-ok" : "badge-drop" },
+                                    c.aprovado ? "APROVADO" : "DESCARTADO"
+                                  )
+                                ),
+                                h(
+                                  "div",
+                                  { className: "bar-track bar-track-lg" },
+                                  h("div", {
+                                    className: c.aprovado ? "bar-fill bar-ok" : "bar-fill bar-drop",
+                                    style: { width: `${notaPct}%` },
+                                  })
+                                ),
+                                h(
+                                  "div",
+                                  { className: "rank-sub" },
+                                  c.nota_rerank !== null && c.nota_rerank !== undefined
+                                    ? `Nota ${c.nota_rerank.toFixed(1)}/10 (era #${c.posicao_vetorial} · ${c.similaridade_pct}%) — ${c.motivo_rerank || c.status_corte}`
+                                    : `Vetorial ${c.similaridade_pct}% — ${c.status_corte}`
+                                )
+                              );
+                            })
+                          )
+                        )
+                      )
+                  );
+                }
+
                 return h(
                   "div",
                   { className: "modal-body" },
@@ -836,7 +1230,8 @@ function App() {
                             h("th", null, "Chunks"),
                             h("th", null, "Fatos"),
                             h("th", null, "Juiz"),
-                            h("th", null, "Status")
+                            h("th", null, "Status"),
+                            h("th", null, "Ranking")
                           )
                         ),
                         h(
@@ -861,6 +1256,19 @@ function App() {
                                 "td",
                                 { className: p.status === "OK" ? "st-ok" : "st-warn" },
                                 p.status
+                              ),
+                              h(
+                                "td",
+                                null,
+                                h(
+                                  "button",
+                                  {
+                                    type: "button",
+                                    className: "inspect-btn",
+                                    onClick: () => selecionarPerguntaRaioX(p),
+                                  },
+                                  "Ver ranking"
+                                )
                               )
                             )
                           )
