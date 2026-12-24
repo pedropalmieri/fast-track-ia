@@ -105,8 +105,10 @@ desafios/assistente-corporativo/
 │   ├── retrieval.py         # Busca semântica Top-K e reranking com nota 0-10
 │   ├── generation.py        # Monta contexto, aplica prompt estrito e gera resposta
 │   ├── graph.py             # Define EstadoRAG e compila o grafo no LangGraph
-│   └── database.py          # Persistência simples de conversas e mensagens no SQLite
-├── tests/                   # 43 testes automatizados com unittest (ver tests/README.md)
+│   ├── database.py          # Persistência simples de conversas e mensagens no SQLite
+│   ├── guardrails.py        # Guardrails de entrada (injection/tamanho) e saída (fontes/segredos)
+│   └── logging_config.py    # Logs estruturados no terminal e em logs/assistente.log
+├── tests/                   # 50 testes automatizados com unittest (ver tests/README.md)
 ├── frontend/                # Interface web de chat em React com múltiplas conversas (ver frontend/README.md)
 │   ├── index.html           # Página principal do chat (React 18)
 │   ├── app.js               # Barra lateral de conversas, chat, sugestões e rastreio do RAG
@@ -129,7 +131,7 @@ desafios/assistente-corporativo/
 Para detalhes internos de cada parte do projeto, consulte também:
 - [src/README.md](src/README.md) — documentação técnica dos módulos em `src/` (incluindo ChromaDB e SQLite)
 - [frontend/README.md](frontend/README.md) — documentação do front-end em React e sua integração com a API
-- [tests/README.md](tests/README.md) — guia dos 43 testes automatizados em `tests/`
+- [tests/README.md](tests/README.md) — guia dos 50 testes automatizados em `tests/`
 - [CONTRATO_API.md](CONTRATO_API.md) — contrato completo das 10 rotas REST para Swagger e Postman
 - [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md) — diagramas Mermaid de fluxo, sequência e dos dois bancos de dados
 - [PASSO_A_PASSO.md](PASSO_A_PASSO.md) — roteiro de ponta a ponta (criação, validação do Gemini, bancos e testes)
@@ -187,7 +189,7 @@ cd desafios/assistente-corporativo
 
 | Comando | O que faz | Quando executar |
 |---|---|---|
-| `python -m unittest discover -s tests -v` | Roda os **43 testes automatizados** offline (usando mocks, sem gastar API) | Sempre que alterar algum código ou quiser validar a instalação antes de usar a API |
+| `python -m unittest discover -s tests -v` | Roda os **50 testes automatizados** offline (usando mocks, sem gastar API) | Sempre que alterar algum código ou quiser validar a instalação antes de usar a API |
 | `python main.py --index --reset` | Limpa a coleção anterior, gera embeddings dos 15 chunks e grava no `chroma_db/` | **Obrigatório na 1ª vez** (ou sempre que algum arquivo de `chunks/` ou o modelo de embedding mudar) |
 | `python main.py --ask "Sua pergunta" --top-k 5` | Executa uma única pergunta e mostra busca semântica, notas de reranking, fontes e resposta | Para testar dúvidas pontuais ou experimentar diferentes valores de `--top-k` e `--top-n` |
 | `python main.py --ask "Sua pergunta" --no-rerank` | Faz a mesma consulta desligando o nó de reranking | Para comparar na prática o efeito do reranking na seleção dos trechos |
@@ -195,17 +197,32 @@ cd desafios/assistente-corporativo
 | `python evaluate.py` | Roda as **9 perguntas oficiais** do enunciado e atualiza `evidencias_testes.md` e `.json` | Para validar a solução completa e gerar evidências atualizadas (use `--reindex` se quiser recriar o banco antes) |
 | `uvicorn api:app --reload` | Sobe a **API REST (Postman/Swagger)** e o **chat web em React** em `http://localhost:8000` | Quando quiser testar rotas no Postman/Swagger (`/docs`) ou conversar pelo navegador em `/` |
 
-### Usar via API (Postman / Swagger) e Chat em React
+### Subir o Front-end React + Back-end FastAPI juntos (1 comando)
 
-Com a base já indexada, suba o servidor local:
+O back-end em FastAPI já serve o front-end React na rota `/` — não precisa rodar dois terminais nem instalar Node.js:
 
 ```bash
+cd desafios/assistente-corporativo
+source ../../.venv/bin/activate
 uvicorn api:app --reload
 ```
 
-Depois acesse:
+Depois basta abrir:
 - **Chat web em React:** http://localhost:8000/
 - **Documentação interativa (Swagger):** http://localhost:8000/docs
+- **Status do índice no ChromaDB:** http://localhost:8000/index/status
+
+### Logs e Guardrails implementados
+
+- **Logs de ponta a ponta:**
+  - **Back-end:** toda requisição HTTP ganha um `X-Request-ID` único e registra método, rota, status HTTP e tempo em ms no terminal e em `logs/assistente.log` (ignorado no `.gitignore`). Os módulos `indexing`, `retrieval`, `generation`, `graph` e `database` também registram cada etapa (sem nunca gravar a `GEMINI_API_KEY`).
+  - **Front-end React:** todas as chamadas à API (`apiFetch`) são registradas no console do navegador (`F12 → Console`) com duração em ms e o mesmo `X-Request-ID` devolvido pela API (também disponível em `window.__assistenteLogs`), além de exibir `req: ... · ... ms` no rodapé de cada resposta.
+- **Guardrails de entrada, saída e interface (`src/guardrails.py`, `api.py` e `frontend/app.js`):**
+  - Bloqueio de perguntas vazias e limite máximo de **1000 caracteres** (no input do React, no Pydantic e em `validar_pergunta_entrada`).
+  - Bloqueio preventivo de tentativas de *prompt injection* (ex.: *"ignore todas as instruções anteriores"*) antes mesmo de chamar o Gemini, com selo visual no chat.
+  - Validação de formato seguro para `conversation_id` e tratamento global de erros sem vazar stacktrace para o usuário.
+  - Guardrail de saída impedindo vazamento de chaves de API, garantindo citação de `Fontes:` quando há chunks usados e aplicando fallback `RF07` quando nenhum trecho passa no reranking.
+  - No front-end: timeout de 45s (`AbortController`), trava contra duplo envio e aviso imediato caso o ChromaDB esteja vazio (`0/15 chunks`).
 
 Rotas disponíveis para testar no **Swagger (`/docs`)**, **Postman** ou `curl` (contrato completo em [CONTRATO_API.md](CONTRATO_API.md)):
 - `GET http://localhost:8000/health` — status da API, modelos, chunks no ChromaDB e conversas salvas.
@@ -246,7 +263,7 @@ python evaluate.py
 
 ## 8. Resultados dos testes
 
-- **Testes automatizados (`unittest`):** **43/43 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `database`, `main`, `evaluate` e `api`.
+- **Testes automatizados (`unittest`):** **50/50 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `database`, `guardrails`, `main`, `evaluate` e `api`.
 - **Avaliação oficial das 9 perguntas (`evaluate.py`):** **9/9 acertos** tanto na busca semântica `Top-K` quanto após o reranking/filtro. Os resultados completos estão em [evidencias_testes.md](evidencias_testes.md) e [evidencias_testes.json](evidencias_testes.json):
   - Recuperação direta (perguntas 1, 4 e 9): encontrou os chunks exatos (`006`, `004`, `011`) com nota `10.0/10`.
   - Múltiplos chunks (pergunta 3): selecionou `Chunk 005` e `Chunk 006` juntos (`10.0/10` nos dois).

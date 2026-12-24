@@ -13,7 +13,7 @@ Repositório com os estudos, checkpoints e desafios práticos da trilha de Intel
 |---|---|---|---|---|
 | **Checkpoint 01 — Monitoramento da Fauna** | `checkpoints/01-monitoramento-da-fauna/` | Limpa 5.000 registros JSON de câmeras de fauna e gera relatório em Markdown | `python checkpoints/01-monitoramento-da-fauna/analise_fauna.py` | [README](checkpoints/01-monitoramento-da-fauna/README.md) |
 | **Desafio 1 — Análise de Crédito (CredAIR)** | `desafios/analise-credito/` | Limpeza, EDA, engenharia de atributos e classificação com Regressão Logística em notebook | `cd desafios/analise-credito && jupyter lab analise_credito.ipynb` | [Enunciado](desafios/analise-credito/README.md) |
-| **Desafio 2 — Assistente Corporativo (RAG)** | `desafios/assistente-corporativo/` | Assistente RAG com LangGraph, Gemini, ChromaDB, API FastAPI (indexação + conversas em SQLite), chat em React e 43 testes | `cd desafios/assistente-corporativo && uvicorn api:app --reload` | [README](desafios/assistente-corporativo/README.md) |
+| **Desafio 2 — Assistente Corporativo (RAG)** | `desafios/assistente-corporativo/` | Assistente RAG com LangGraph, Gemini, ChromaDB, SQLite, API FastAPI, chat em React, logs, guardrails e 50 testes | `cd desafios/assistente-corporativo && uvicorn api:app --reload` | [README](desafios/assistente-corporativo/README.md) |
 
 ---
 
@@ -36,7 +36,7 @@ fast-track-ia/
 │   └── assistente-corporativo/
 │       ├── chunks/                          # 15 arquivos .txt da política de viagens
 │       ├── src/                             # Módulos do RAG e LangGraph (ver src/README.md)
-│       ├── tests/                           # 43 testes automatizados (ver tests/README.md)
+│       ├── tests/                           # 50 testes automatizados (ver tests/README.md)
 │       ├── frontend/                        # Interface web de chat em React com conversas (ver frontend/README.md)
 │       ├── api.py                           # API REST com FastAPI (/index/*, /conversations/*, /ask e /docs)
 │       ├── main.py                          # CLI: indexação, pergunta única e chat
@@ -51,7 +51,7 @@ fast-track-ia/
 │       ├── ENUNCIADO.md                     # Enunciado original do Desafio 2
 │       └── README.md                        # Documentação completa passo a passo
 ├── requirements.txt                         # Dependências base (Checkpoint 01 e Desafio 1)
-├── .gitignore                               # Ignora .venv, .env, __pycache__, chroma_db/ e chat_history.db
+├── .gitignore                               # Ignora .venv, .env, __pycache__, chroma_db/, chat_history.db e logs/
 └── README.md                                # Este guia geral do repositório
 ```
 
@@ -124,7 +124,7 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
   ```bash
   cd desafios/assistente-corporativo
 
-  # 1) Testes automatizados offline (sempre que mudar o código — 43 testes)
+  # 1) Testes automatizados offline (sempre que mudar o código — 50 testes)
   python -m unittest discover -s tests -v
 
   # 2) Indexação no ChromaDB (obrigatório na 1ª vez ou se mudar chunks/)

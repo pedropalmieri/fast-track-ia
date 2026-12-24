@@ -4,6 +4,8 @@
 - **Base URL local:** `http://localhost:8000`
 - **Swagger interativo:** `http://localhost:8000/docs`
 - **Chat Web (React):** `http://localhost:8000/`
+- **Cabeçalho de rastreio em todas as respostas:** `X-Request-ID` (mesmo ID registrado em `logs/assistente.log` e no console do navegador)
+- **Guardrails ativos:** limite de `1000` caracteres na pergunta, validação de `conversation_id`, bloqueio de *prompt injection* (`bloqueado_guardrail: true`), proteção contra vazamento de credenciais e tratamento global de erros sem expor stacktrace.
 
 Este documento descreve todas as rotas da API (`api.py`), os formatos de entrada/saída em JSON, a estrutura do banco SQLite (`src/database.py`) e como cada ação no front-end em React (`frontend/app.js`) conversa com o back-end.
 

@@ -61,12 +61,26 @@ Escolhi usar **React 18** carregado diretamente em [index.html](index.html) com 
 
 ---
 
-## 5. Como rodar e visualizar
+## 5. Logs e guardrails no front-end
 
-Dentro de `desafios/assistente-corporativo/` com a `.venv` ativada:
+- **Logs automáticos (`apiFetch` e `logFront`):** cada chamada de rota (`GET /health`, `/conversations`, `/messages`, `/index`, `DELETE`) registra início, status HTTP, tempo em milissegundos e o cabeçalho `X-Request-ID` devolvido pela API no console do navegador (`F12 → Console`) e em `window.__assistenteLogs`. O mesmo `request_id` aparece no rodapé de cada resposta no chat e no arquivo `logs/assistente.log` do back-end.
+- **Guardrails de interface:**
+  - `maxLength: 1000` + contador de caracteres (`0/1000`) sincronizado com o limite da API;
+  - bloqueio de envio quando o ChromaDB está vazio (`0/15 chunks`), orientando a clicar em **"Indexar base"**;
+  - proteção contra duplo envio enquanto `carregando === true`;
+  - timeout de 45 segundos via `AbortController` para não travar a tela em caso de falha de rede;
+  - selo visual **"Guardrail de segurança ativado"** quando o back-end sinaliza `bloqueado_guardrail: true`.
+
+---
+
+## 6. Como subir o front-end junto com o back-end
+
+Como a API FastAPI já serve a pasta `frontend/` na rota `/`, basta um único comando dentro de `desafios/assistente-corporativo/` com a `.venv` ativada:
 
 ```bash
 uvicorn api:app --reload
 ```
 
-Abra http://localhost:8000/ no navegador.
+- Chat em React: http://localhost:8000/
+- Swagger das rotas: http://localhost:8000/docs
+- Status do índice: http://localhost:8000/index/status
