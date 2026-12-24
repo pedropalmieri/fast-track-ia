@@ -3,6 +3,7 @@
 - **Autor:** Pedro Palmieri (`pedropalmieri`)
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
 - **Enunciado original:** [ENUNCIADO.md](ENUNCIADO.md)
+- **Desenho do fluxo, arquitetura e guia de indexação:** [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md)
 - **Guia passo a passo completo (criação, banco, Gemini e testes):** [PASSO_A_PASSO.md](PASSO_A_PASSO.md)
 - **Evidências dos testes reais:** [evidencias_testes.md](evidencias_testes.md)
 
@@ -113,6 +114,7 @@ desafios/assistente-corporativo/
 ├── .env.example             # Modelo de configuração de variáveis de ambiente
 ├── requirements.txt         # Bibliotecas Python necessárias para este desafio
 ├── ENUNCIADO.md             # Cópia do enunciado original do desafio
+├── ARQUITETURA_E_FLUXO.md   # Desenho do fluxo completo (Mermaid) e guia de indexação
 ├── PASSO_A_PASSO.md         # Guia detalhado: criação, ChromaDB, validação do Gemini e testes
 └── README.md                # Esta documentação
 ```

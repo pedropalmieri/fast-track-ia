@@ -3,6 +3,7 @@
 - **Autor:** Pedro Palmieri (`pedropalmieri`)
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
 - **README principal do desafio:** [README.md](README.md)
+- **Desenho do fluxo e arquitetura visual:** [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md)
 
 Este guia documenta, na ordem em que construí e validei o projeto, todas as etapas: criação da estrutura, indexação no ChromaDB, validação da chave e dos modelos do Google Gemini, testes automatizados e validação final das 9 perguntas do enunciado.
 
