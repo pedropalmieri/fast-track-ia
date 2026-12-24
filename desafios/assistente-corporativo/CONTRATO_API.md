@@ -46,6 +46,8 @@ As conversas são gravadas localmente em `desafios/assistente-corporativo/chat_h
 | Clicar em uma conversa da barra lateral | `GET /conversations/{conversation_id}` | Busca o histórico completo de mensagens daquela conversa e renderiza no chat |
 | Enviar pergunta (ou clicar em exemplo) | `POST /conversations/{conversation_id}/messages` | Se não houver conversa ativa, cria uma antes; depois executa o RAG no LangGraph, grava pergunta + resposta no SQLite e atualiza título/contador |
 | Clicar no botão **`×`** de uma conversa | `DELETE /conversations/{conversation_id}` | Remove a conversa e suas mensagens do SQLite e atualiza a barra lateral |
+| Clicar em **"Qualidade e Busca Vetorial"** | `GET /evaluation/latest` | Abre o modal com o scorecard das 9 perguntas, saúde do índice ChromaDB e o Raio-X salvo de cada pergunta |
+| Clicar em **"Simular busca"** (aba Raio-X) | `POST /debug/retrieval` | Executa apenas busca vetorial + reranking ao vivo e desenha as barras de similaridade, notas, variação de posição e corte |
 
 ---
 
@@ -285,13 +287,83 @@ Mantida para testes rápidos no Postman quando você não precisa salvar histór
 ---
 
 ### 11) `GET /evaluation/latest` — Scorecard de qualidade e evolução do RAG
-Retorna o diagnóstico ao vivo do índice ChromaDB (incluindo `precisa_reindexar` e `chunks_alterados`), o último scorecard das 9 perguntas (`Recall@K`, `Top-1`, redução de ruído, cobertura de fatos, notas de Fidelidade/Coerência/Completude do Juiz LLM e recomendações automáticas), o resumo de cada pergunta e o histórico de execuções (`historico_avaliacoes.json`). Consumida pelo botão **"Qualidade do RAG"** no chat React.
+Retorna o diagnóstico ao vivo do índice ChromaDB (incluindo `precisa_reindexar` e `chunks_alterados`), o último scorecard das 9 perguntas (`Recall@K`, `Top-1`, redução de ruído, cobertura de fatos, notas de Fidelidade/Coerência/Completude do Juiz LLM e recomendações automáticas), o resumo de cada pergunta (já incluindo o bloco `raio_x` com busca vetorial vs. reranking) e o histórico de execuções (`historico_avaliacoes.json`). Consumida pelo botão **"Qualidade e Busca Vetorial"** no chat React.
+
+---
+
+### 12) `POST /debug/retrieval` — Raio-X da busca vetorial e ranking (simulação ao vivo)
+Executa **apenas** a Etapa 1 (busca semântica no ChromaDB) e a Etapa 2 (reranking com o Gemini), sem gerar texto nem gravar no SQLite. Ideal para demonstrar e validar a busca vetorial no Swagger, no Postman ou na aba **"Raio-X da Busca Vetorial & Ranking"** do front-end React.
+
+**Request JSON:**
+```json
+{
+  "pergunta": "Qual é o limite diário de reembolso para despesas com alimentação?",
+  "top_k": 5,
+  "top_n": 3,
+  "nota_minima": 3.0,
+  "usar_rerank": true
+}
+```
+*(Apenas `pergunta` é obrigatório; os demais parâmetros têm valores padrão.)*
+
+**Resposta `200 OK` (resumida):**
+```json
+{
+  "pergunta": "Qual é o limite diário de reembolso para despesas com alimentação?",
+  "config": {
+    "top_k": 5,
+    "top_n": 3,
+    "nota_minima": 3.0,
+    "usar_rerank": true,
+    "modelo_embedding": "gemini-embedding-001",
+    "modelo_llm": "gemini-3.5-flash-lite"
+  },
+  "etapa_1_busca_vetorial": [
+    {
+      "posicao_vetorial": 1,
+      "chunk_id": "006",
+      "titulo": "Alimentacao",
+      "similaridade": 0.8303,
+      "similaridade_pct": 83.0,
+      "distancia_cosseno": 0.1697,
+      "trecho": "As despesas com alimentação poderão ser reembolsadas até o limite de R$ 120,00..."
+    }
+  ],
+  "etapa_2_reranking": [
+    {
+      "posicao_rerank": 1,
+      "posicao_vetorial": 1,
+      "variacao_posicao": 0,
+      "chunk_id": "006",
+      "titulo": "Alimentacao",
+      "similaridade_pct": 83.0,
+      "nota_rerank": 10.0,
+      "motivo_rerank": "Responde diretamente à pergunta informando o limite diário...",
+      "aprovado": true,
+      "status_corte": "Aprovado"
+    }
+  ],
+  "resumo_filtro": {
+    "usar_rerank": true,
+    "nota_minima": 3.0,
+    "total_recuperados": 5,
+    "total_aprovados": 2,
+    "total_descartados": 3,
+    "reducao_ruido_pct": 60.0,
+    "dispararia_rf07": false
+  }
+}
+```
+
+**Códigos de erro:**
+- `400 Bad Request`: pergunta vazia ou chave `GEMINI_API_KEY` inválida.
+- `409 Conflict`: ChromaDB vazio (execute `POST /index` antes).
 
 ---
 
 ## 4. Exemplo rápido de validação no Swagger (`/docs`), Postman ou `curl`
 
-No **Swagger** (`http://localhost:8000/docs`), as rotas ficam organizadas em quatro seções: **Status**, **Indexação**, **Conversas** e **Consultas**. Um roteiro simples para apresentar o experimento:
+No **Swagger** (`http://localhost:8000/docs`), as rotas ficam organizadas em cinco seções: **Status**, **Indexação**, **Conversas**, **Consultas** e **Qualidade e Testes**. Um roteiro simples para apresentar o experimento:
 
 ```bash
 # 1) Consultar o que já está indexado no ChromaDB

@@ -1,6 +1,6 @@
 # Testes Automatizados (`tests/`)
 
-Esta pasta contém **55 testes automatizados** escritos com `unittest` (biblioteca padrão do Python). Todos rodam **offline**, usando mocks para simular as respostas do Gemini e diretórios temporários para testar o ChromaDB e o SQLite reais sem alterar os bancos principais nem consumir cota da API.
+Esta pasta contém **57 testes automatizados** escritos com `unittest` (biblioteca padrão do Python). Todos rodam **offline**, usando mocks para simular as respostas do Gemini e diretórios temporários para testar o ChromaDB e o SQLite reais sem alterar os bancos principais nem consumir cota da API.
 
 ## O que cada arquivo de teste valida
 
@@ -16,14 +16,14 @@ Esta pasta contém **55 testes automatizados** escritos com `unittest` (bibliote
 | [test_database.py](test_database.py) | 2 | Criação, listagem, histórico separado por `conversation_id`, atualização automática de título e exclusão no SQLite |
 | [test_guardrails.py](test_guardrails.py) | 6 | Normalização de pergunta, rejeição vazia/acima de 1000 chars, bloqueio de *prompt injection*, proteção contra vazamento de chaves e garantia de fontes |
 | [test_quality.py](test_quality.py) | 4 | Detecção de drift em chunk alterado (`precisa_reindexar`), checklist determinístico de fatos, Juiz LLM mockado e cálculo do scorecard (`SAUDÁVEL` / `ATENÇÃO`) |
-| [test_api.py](test_api.py) | 11 | Rotas FastAPI (`/health`, `/index/*`, `/ask`, `/conversations/*`, `/evaluation/latest`, `/`), header `X-Request-ID`, bloqueio de guardrail e validação de tamanho (`422`) |
+| [test_api.py](test_api.py) | 13 | Rotas FastAPI (`/health`, `/index/*`, `/ask`, `/conversations/*`, `/evaluation/latest`, `/debug/retrieval`, `/`), header `X-Request-ID`, bloqueio de guardrail e validação de tamanho (`422`) |
 
 ## Quando e como executar
 
 Execute sempre que alterar algum arquivo do projeto ou antes de fazer um commit. A partir de `desafios/assistente-corporativo/`:
 
 ```bash
-# Rodar todos os 55 testes
+# Rodar todos os 57 testes
 python -m unittest discover -s tests -v
 
 # Rodar apenas um arquivo de teste específico (exemplo: grafo)

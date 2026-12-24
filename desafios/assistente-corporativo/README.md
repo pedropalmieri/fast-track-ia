@@ -5,7 +5,7 @@
 - **Enunciado original:** [ENUNCIADO.md](ENUNCIADO.md)
 - **Desenho do fluxo, arquitetura e bancos de dados:** [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md)
 - **Contrato da API REST (Swagger / Postman):** [CONTRATO_API.md](CONTRATO_API.md)
-- **Qualidade, métricas e evolução do RAG:** [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md)
+- **Guia visual de qualidade, busca vetorial e ranking:** [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md)
 - **Documentação do front-end em React:** [frontend/README.md](frontend/README.md)
 - **Guia passo a passo completo (criação, bancos, Gemini e testes):** [PASSO_A_PASSO.md](PASSO_A_PASSO.md)
 - **Evidências dos testes reais:** [evidencias_testes.md](evidencias_testes.md)

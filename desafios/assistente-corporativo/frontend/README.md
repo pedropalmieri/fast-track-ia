@@ -30,14 +30,16 @@ Escolhi usar **React 18** carregado diretamente em [index.html](index.html) com 
 
 - **`EXEMPLOS`**: lista com 4 perguntas prontas para demonstração rápida na tela inicial (`Pergunta direta`, `Múltiplos chunks`, `Cálculo de regra` e `Fora da base / RF07`).
 - **`renderTextoFormatado(texto)`**: transforma trechos entre `**...**` em `<strong>` usando `React.createElement`, sem usar `innerHTML` (evitando risco de XSS).
-- **`Mensagem({ item })`**: desenha cada bolha do chat com avatar (`PP` para o colaborador, `IA` para o assistente), tags das fontes (`Chunk 005`, `Chunk 006`) e o bloco expansível **"Ver rastreio do RAG"** mostrando a similaridade e a nota de reranking de cada chunk avaliado.
+- **`Mensagem({ item })`**: desenha cada bolha do chat com avatar (`PP` para o colaborador, `IA` para o assistente), tags das fontes (`Chunk 005`, `Chunk 006`) e o bloco expansível **"Ver rastreio do RAG"** com mini barras visuais de similaridade vetorial (`%`), nota do reranker (`/10`), selo **Aprovado / Descartado** e justificativa de cada chunk avaliado.
 - **`App()`**: componente principal que controla:
   - lista de conversas da sessão (`conversas`) e conversa selecionada (`conversaAtivaId`);
   - histórico de mensagens da conversa aberta (`mensagens`);
   - controles de `Top-K` (`3`, `5` ou `8`) e `Reranking ativo (RF04)`;
   - status da base (`chunks_indexados` e modelo Gemini) e botão **"Indexar base"** quando o ChromaDB está zerado;
   - botão para copiar o `conversation_id` ativo para a área de transferência (prático para colar direto no Postman ou Swagger);
-  - botão **"Qualidade do RAG"** no rodapé da barra lateral, que consulta `GET /evaluation/latest` e abre o painel com o status de sincronização do ChromaDB (`precisa_reindexar`), os indicadores do scorecard (`Recall@5`, `Top-1`, `Redução de ruído`, `Fatos`, `Juiz LLM`), recomendações automáticas e o resumo das 9 perguntas avaliadas.
+  - botão **"Qualidade e Busca Vetorial"** no rodapé da barra lateral, que abre um modal com **2 abas**:
+    - **Aba 1 (`Scorecard & 9 Perguntas`):** consulta `GET /evaluation/latest` e mostra a sincronização do ChromaDB (`precisa_reindexar`), KPIs (`Recall@5`, `Top-1`, `Redução de ruído`, `Fatos`, `Juiz LLM`), recomendações e a tabela das 9 perguntas com botão **"Ver ranking"** em cada linha;
+    - **Aba 2 (`Raio-X da Busca Vetorial & Ranking`):** compara lado a lado a **Etapa 1 (Busca Vetorial no ChromaDB)** e a **Etapa 2 (Pós-Reranking no Gemini)** com barras horizontais, badges de variação de posição (`↑ +3`, `↓ -2`, `=`), funil de corte e simulador ao vivo via `POST /debug/retrieval` (configurando `Top-K`, `Nota de corte` e `Reranking`).
 
 ---
 
@@ -59,8 +61,8 @@ Escolhi usar **React 18** carregado diretamente em [index.html](index.html) com 
    - chama `DELETE /conversations/{conversation_id}` e remove a conversa da barra lateral e do SQLite.
 6. **Se o ChromaDB estiver vazio (`0/15 chunks`):**
    - aparece o botão **"Indexar base"** no topo; ao clicar, ele chama `POST /index` com `{"reset": true}` e atualiza o selo para `15/15 chunks`.
-7. **Ao clicar em "Qualidade do RAG" na barra lateral:**
-   - chama `GET /evaluation/latest` e abre o modal com a saúde do índice no ChromaDB, as métricas do último scorecard (`evaluate.py`) e a tabela das 9 perguntas oficiais.
+7. **Ao clicar em "Qualidade e Busca Vetorial" na barra lateral:**
+   - chama `GET /evaluation/latest` e abre o modal com o scorecard das 9 perguntas e a aba interativa **Raio-X da Busca Vetorial & Ranking** (onde é possível inspecionar qualquer uma das 9 perguntas ou simular perguntas novas ao vivo com `POST /debug/retrieval`).
 
 ---
 
