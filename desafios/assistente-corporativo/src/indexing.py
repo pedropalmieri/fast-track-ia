@@ -120,12 +120,15 @@ def indexar_chunks(config, limpar=False):
 
 
 def inspecionar_indice(config, incluir_texto=False):
-    """Consulta o estado atual do ChromaDB e lista os chunks já indexados."""
+    """Consulta o estado atual do ChromaDB, lista os chunks e verifica se precisa reindexar."""
     arquivos_disco = carregar_chunks(config.chunks_dir) if config.chunks_dir.exists() else []
+    conteudo_disco_por_id = {c.chunk_id: c.conteudo for c in arquivos_disco}
+
     colecao = abrir_colecao_chroma(config, limpar=False)
     total_indexado = colecao.count()
 
     itens = []
+    conteudo_banco_por_id = {}
     if total_indexado > 0:
         dados = colecao.get(include=["documents", "metadatas"])
         ids = dados.get("ids", [])
@@ -133,9 +136,11 @@ def inspecionar_indice(config, incluir_texto=False):
         metas = dados.get("metadatas", [])
 
         for chunk_id, texto, meta in zip(ids, docs, metas):
+            cid = str(meta.get("chunk_id", chunk_id))
             texto_str = str(texto)
+            conteudo_banco_por_id[cid] = texto_str
             item = {
-                "chunk_id": str(meta.get("chunk_id", chunk_id)),
+                "chunk_id": cid,
                 "titulo": str(meta.get("titulo", "")),
                 "arquivo": str(meta.get("arquivo", "")),
                 "tamanho_caracteres": len(texto_str),
@@ -147,9 +152,23 @@ def inspecionar_indice(config, incluir_texto=False):
 
         itens.sort(key=lambda c: c["chunk_id"])
 
+    # Compara os arquivos em chunks/ com o que está gravado no ChromaDB para detectar drift.
+    chunks_faltantes = sorted(set(conteudo_disco_por_id) - set(conteudo_banco_por_id))
+    chunks_sobrando = sorted(set(conteudo_banco_por_id) - set(conteudo_disco_por_id))
+    chunks_alterados = sorted(
+        cid
+        for cid in set(conteudo_disco_por_id) & set(conteudo_banco_por_id)
+        if conteudo_disco_por_id[cid] != conteudo_banco_por_id[cid]
+    )
+    precisa_reindexar = bool(chunks_faltantes or chunks_sobrando or chunks_alterados or total_indexado == 0)
+
     return {
         "indexado": total_indexado > 0,
-        "sincronizado": total_indexado == len(arquivos_disco) and total_indexado > 0,
+        "sincronizado": not precisa_reindexar,
+        "precisa_reindexar": precisa_reindexar,
+        "chunks_faltantes": chunks_faltantes,
+        "chunks_alterados": chunks_alterados,
+        "chunks_sobrando": chunks_sobrando,
         "total_arquivos_chunks": len(arquivos_disco),
         "total_chunks_indexados": total_indexado,
         "modelo_embedding": config.embedding_model,
