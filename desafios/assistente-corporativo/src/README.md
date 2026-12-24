@@ -12,6 +12,7 @@ Esta pasta separa cada responsabilidade do sistema RAG em um arquivo pequeno par
 | [retrieval.py](retrieval.py) | Executa busca semântica `Top-K` no ChromaDB e aplica o reranking com notas `0–10` via Gemini | `buscar_chunks()`, `reordenar_chunks()` |
 | [generation.py](generation.py) | Monta o contexto rastreável por chunk, aplica o prompt estrito (RF06) e devolve a resposta padrão quando não há contexto (RF07) | `montar_contexto()`, `gerar_resposta()`, `RESPOSTA_SEM_CONTEXTO` |
 | [graph.py](graph.py) | Organiza o fluxo completo em um `StateGraph` do LangGraph (`START -> retrieve -> rerank -> generate -> END`) | `EstadoRAG`, `criar_grafo_rag()`, `consultar_assistente()` |
+| [database.py](database.py) | Grava e consulta conversas e mensagens por `conversation_id` em SQLite local (`chat_history.db`) | `inicializar_banco()`, `criar_conversa()`, `listar_conversas()`, `obter_conversa()`, `salvar_mensagem()`, `excluir_conversa()` |
 
 ## Ordem de chamada em uma consulta
 

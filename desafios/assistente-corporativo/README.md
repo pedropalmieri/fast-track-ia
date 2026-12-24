@@ -4,6 +4,7 @@
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
 - **Enunciado original:** [ENUNCIADO.md](ENUNCIADO.md)
 - **Desenho do fluxo, arquitetura e guia de indexação:** [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md)
+- **Contrato da API de conversas e integração com React:** [CONTRATO_API.md](CONTRATO_API.md)
 - **Guia passo a passo completo (criação, banco, Gemini e testes):** [PASSO_A_PASSO.md](PASSO_A_PASSO.md)
 - **Evidências dos testes reais:** [evidencias_testes.md](evidencias_testes.md)
 
@@ -100,13 +101,14 @@ desafios/assistente-corporativo/
 │   ├── indexing.py          # Lê chunks/, gera embeddings e grava no ChromaDB
 │   ├── retrieval.py         # Busca semântica Top-K e reranking com nota 0-10
 │   ├── generation.py        # Monta contexto, aplica prompt estrito e gera resposta
-│   └── graph.py             # Define EstadoRAG e compila o grafo no LangGraph
-├── tests/                   # 37 testes automatizados com unittest (ver tests/README.md)
-├── frontend/                # Interface web simples de chat em React (servida em GET /)
+│   ├── graph.py             # Define EstadoRAG e compila o grafo no LangGraph
+│   └── database.py          # Persistência simples de conversas e mensagens no SQLite
+├── tests/                   # 41 testes automatizados com unittest (ver tests/README.md)
+├── frontend/                # Interface web de chat em React com múltiplas conversas (GET /)
 │   ├── index.html           # Página principal do chat (React 18)
-│   ├── app.js               # Componentes React do chat, sugestões e visualização de fontes
+│   ├── app.js               # Barra lateral de conversas, chat, sugestões e visualização de fontes
 │   └── styles.css           # Estilo limpo e responsivo do chat
-├── api.py                   # API REST com FastAPI (/health, /index, /ask, /docs e /)
+├── api.py                   # API REST com FastAPI (/health, /index, /ask, /conversations e /)
 ├── main.py                  # Entrada de terminal: indexar, perguntar ou abrir chat
 ├── evaluate.py              # Roda as 9 perguntas do enunciado e gera evidências
 ├── evidencias_testes.md     # Relatório em Markdown da execução real das 9 perguntas
@@ -115,13 +117,14 @@ desafios/assistente-corporativo/
 ├── requirements.txt         # Bibliotecas Python necessárias para este desafio
 ├── ENUNCIADO.md             # Cópia do enunciado original do desafio
 ├── ARQUITETURA_E_FLUXO.md   # Desenho do fluxo completo (Mermaid) e guia de indexação
+├── CONTRATO_API.md          # Contrato das rotas REST (/conversations) e integração com React
 ├── PASSO_A_PASSO.md         # Guia detalhado: criação, ChromaDB, validação do Gemini e testes
 └── README.md                # Esta documentação
 ```
 
 Para detalhes internos de cada módulo e dos testes, consulte também:
 - [src/README.md](src/README.md) — documentação técnica dos módulos em `src/`
-- [tests/README.md](tests/README.md) — guia dos 37 testes automatizados em `tests/`
+- [tests/README.md](tests/README.md) — guia dos 41 testes automatizados em `tests/`
 
 ---
 
@@ -176,7 +179,7 @@ cd desafios/assistente-corporativo
 
 | Comando | O que faz | Quando executar |
 |---|---|---|
-| `python -m unittest discover -s tests -v` | Roda os **37 testes automatizados** offline (usando mocks, sem gastar API) | Sempre que alterar algum código ou quiser validar a instalação antes de usar a API |
+| `python -m unittest discover -s tests -v` | Roda os **41 testes automatizados** offline (usando mocks, sem gastar API) | Sempre que alterar algum código ou quiser validar a instalação antes de usar a API |
 | `python main.py --index --reset` | Limpa a coleção anterior, gera embeddings dos 15 chunks e grava no `chroma_db/` | **Obrigatório na 1ª vez** (ou sempre que algum arquivo de `chunks/` ou o modelo de embedding mudar) |
 | `python main.py --ask "Sua pergunta" --top-k 5` | Executa uma única pergunta e mostra busca semântica, notas de reranking, fontes e resposta | Para testar dúvidas pontuais ou experimentar diferentes valores de `--top-k` e `--top-n` |
 | `python main.py --ask "Sua pergunta" --no-rerank` | Faz a mesma consulta desligando o nó de reranking | Para comparar na prática o efeito do reranking na seleção dos trechos |
@@ -196,10 +199,15 @@ Depois acesse:
 - **Chat web em React:** http://localhost:8000/
 - **Documentação interativa (Swagger):** http://localhost:8000/docs
 
-Rotas disponíveis para testar no **Postman** ou `curl`:
-- `GET http://localhost:8000/health` — status da API, modelo configurado e quantidade de chunks no ChromaDB.
+Rotas disponíveis para testar no **Postman** ou `curl` (contrato completo em [CONTRATO_API.md](CONTRATO_API.md)):
+- `GET http://localhost:8000/health` — status da API, modelos, chunks no ChromaDB e conversas salvas.
 - `POST http://localhost:8000/index` — indexa os chunks (`{"reset": true}` para recriar).
-- `POST http://localhost:8000/ask` — faz uma pergunta com corpo JSON:
+- `POST http://localhost:8000/conversations` — cria uma nova conversa no SQLite e retorna o `conversation_id`.
+- `GET http://localhost:8000/conversations` — lista todas as conversas da sessão (`pedropalmieri`).
+- `GET http://localhost:8000/conversations/{conversation_id}` — consulta o histórico completo de uma conversa.
+- `POST http://localhost:8000/conversations/{conversation_id}/messages` — envia uma pergunta dentro da conversa e salva pergunta + resposta.
+- `DELETE http://localhost:8000/conversations/{conversation_id}` — exclui uma conversa e suas mensagens.
+- `POST http://localhost:8000/ask` — faz uma pergunta avulsa sem gravar histórico:
   ```json
   {
     "pergunta": "Qual é o limite diário de reembolso para despesas com alimentação?",
@@ -228,7 +236,7 @@ python evaluate.py
 
 ## 8. Resultados dos testes
 
-- **Testes automatizados (`unittest`):** **37/37 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `main`, `evaluate` e `api`.
+- **Testes automatizados (`unittest`):** **41/41 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `database`, `main`, `evaluate` e `api`.
 - **Avaliação oficial das 9 perguntas (`evaluate.py`):** **9/9 acertos** tanto na busca semântica `Top-K` quanto após o reranking/filtro. Os resultados completos estão em [evidencias_testes.md](evidencias_testes.md) e [evidencias_testes.json](evidencias_testes.json):
   - Recuperação direta (perguntas 1, 4 e 9): encontrou os chunks exatos (`006`, `004`, `011`) com nota `10.0/10`.
   - Múltiplos chunks (pergunta 3): selecionou `Chunk 005` e `Chunk 006` juntos (`10.0/10` nos dois).

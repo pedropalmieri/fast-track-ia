@@ -1,6 +1,6 @@
 # Testes Automatizados (`tests/`)
 
-Esta pasta contém **37 testes automatizados** escritos com `unittest` (biblioteca padrão do Python). Todos rodam **offline**, usando mocks para simular as respostas do Gemini e diretórios temporários para testar o ChromaDB real sem alterar o banco principal nem consumir cota da API.
+Esta pasta contém **41 testes automatizados** escritos com `unittest` (biblioteca padrão do Python). Todos rodam **offline**, usando mocks para simular as respostas do Gemini e diretórios temporários para testar o ChromaDB e o SQLite reais sem alterar os bancos principais nem consumir cota da API.
 
 ## O que cada arquivo de teste valida
 
@@ -13,14 +13,15 @@ Esta pasta contém **37 testes automatizados** escritos com `unittest` (bibliote
 | [test_graph.py](test_graph.py) | 4 | Estrutura dos nós do LangGraph (`retrieve`, `rerank`, `generate`), fluxo integrado completo com ChromaDB real, fluxo fora da base e execução com `--no-rerank` |
 | [test_main.py](test_main.py) | 3 | Leitura dos argumentos da CLI (`--ask`, `--top-k`, `--top-n`, `--no-rerank`), execução de `--index --reset` e exibição das fontes/notas na consulta única |
 | [test_evaluate.py](test_evaluate.py) | 4 | Presença das 9 perguntas oficiais, validação de casos multi-chunk, validação do caso fora da base e geração do relatório Markdown |
-| [test_api.py](test_api.py) | 6 | Rotas FastAPI (`GET /health`, `POST /index`, `POST /ask`, erro 400 em pergunta vazia, erro 409 em banco vazio e `GET /` servindo o chat React) |
+| [test_database.py](test_database.py) | 2 | Criação, listagem, histórico separado por `conversation_id`, atualização automática de título e exclusão no SQLite |
+| [test_api.py](test_api.py) | 8 | Rotas FastAPI (`GET /health`, `POST /index`, `POST /ask`, ciclo completo `/conversations`, `404` em ID inexistente e `GET /` servindo o chat React) |
 
 ## Quando e como executar
 
 Execute sempre que alterar algum arquivo do projeto ou antes de fazer um commit. A partir de `desafios/assistente-corporativo/`:
 
 ```bash
-# Rodar todos os 37 testes
+# Rodar todos os 41 testes
 python -m unittest discover -s tests -v
 
 # Rodar apenas um arquivo de teste específico (exemplo: grafo)

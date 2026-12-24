@@ -1,0 +1,262 @@
+# Contrato da API REST e Integração com o Front-end React
+
+- **Autor:** Pedro Palmieri (`pedropalmieri`)
+- **Base URL local:** `http://localhost:8000`
+- **Swagger interativo:** `http://localhost:8000/docs`
+- **Chat Web (React):** `http://localhost:8000/`
+
+Este documento descreve todas as rotas da API (`api.py`), os formatos de entrada/saída em JSON, a estrutura do banco SQLite (`src/database.py`) e como cada ação no front-end em React (`frontend/app.js`) conversa com o back-end.
+
+---
+
+## 1. Banco de dados local de conversas (SQLite)
+
+As conversas são gravadas localmente em `desafios/assistente-corporativo/chat_history.db` (arquivo ignorado no `.gitignore`). O banco possui duas tabelas simples criadas automaticamente na primeira chamada:
+
+### Tabela `conversas`
+| Coluna | Tipo | Descrição |
+|---|---|---|
+| `id` | `TEXT PRIMARY KEY` | `conversation_id` único gerado (12 caracteres hexadecimais) |
+| `usuario` | `TEXT` | Usuário dono da sessão (padrão: `pedropalmieri`) |
+| `titulo` | `TEXT` | Começa como `"Nova conversa"` e assume o início da 1ª pergunta automaticamente |
+| `criada_em` | `TEXT` | Data/hora de criação (`YYYY-MM-DD HH:MM:SS`) |
+| `atualizada_em` | `TEXT` | Data/hora da última interação na conversa |
+
+### Tabela `mensagens`
+| Coluna | Tipo | Descrição |
+|---|---|---|
+| `id` | `INTEGER PRIMARY KEY` | Identificador sequencial da mensagem |
+| `conversa_id` | `TEXT` (FK) | Referência para `conversas.id` (`ON DELETE CASCADE`) |
+| `autor` | `TEXT` | `"usuario"` ou `"assistente"` |
+| `conteudo` | `TEXT` | Texto da pergunta ou da resposta |
+| `fontes_json` | `TEXT` | Lista JSON dos chunks citados (ex.: `["006"]`) |
+| `chunks_json` | `TEXT` | Lista JSON dos chunks avaliados no reranking (com similaridade e nota) |
+| `criada_em` | `TEXT` | Data/hora do envio |
+
+---
+
+## 2. Mapa de integração: Front-end React ↔ API
+
+| Ação no Front-end (`frontend/app.js`) | Rota chamada | O que acontece |
+|---|---|---|
+| Abrir a página `http://localhost:8000/` | `GET /health` e `GET /conversations` | Carrega o badge de status (chunks + modelo) e preenche a barra lateral com as conversas salvas de `pedropalmieri` |
+| Clicar em **"+ Nova conversa"** | `POST /conversations` | Cria um registro novo no SQLite, recebe o `conversation_id`, adiciona no topo da barra lateral e abre o chat limpo |
+| Clicar em uma conversa da barra lateral | `GET /conversations/{conversation_id}` | Busca o histórico completo de mensagens daquela conversa e renderiza no chat |
+| Enviar pergunta (ou clicar em exemplo) | `POST /conversations/{conversation_id}/messages` | Se não houver conversa ativa, cria uma antes; depois executa o RAG no LangGraph, grava pergunta + resposta no SQLite e atualiza título/contador |
+| Clicar no botão **`×`** de uma conversa | `DELETE /conversations/{conversation_id}` | Remove a conversa e suas mensagens do SQLite e atualiza a barra lateral |
+
+---
+
+## 3. Contrato detalhado das rotas
+
+### 1) `GET /health` — Status da API
+Verifica se a API está ativa, qual modelo Gemini está configurado, quantos chunks estão no ChromaDB e quantas conversas existem para `pedropalmieri`.
+
+**Resposta `200 OK`:**
+```json
+{
+  "status": "ok",
+  "usuario_padrao": "pedropalmieri",
+  "modelo_llm": "gemini-3.5-flash-lite",
+  "modelo_embedding": "gemini-embedding-001",
+  "colecao": "politica_viagens_corporativas",
+  "chunks_indexados": 15,
+  "conversas_salvas": 2
+}
+```
+
+---
+
+### 2) `POST /index` — Indexar chunks no ChromaDB
+Lê os 15 arquivos de `chunks/`, gera embeddings e salva no ChromaDB.
+
+**Request JSON (opcional):**
+```json
+{
+  "reset": true
+}
+```
+
+**Resposta `200 OK`:**
+```json
+{
+  "status": "ok",
+  "total_chunks": 15,
+  "dimensao_embedding": 3072,
+  "modelo_embedding": "gemini-embedding-001",
+  "colecao": "politica_viagens_corporativas",
+  "pasta_chroma": ".../desafios/assistente-corporativo/chroma_db"
+}
+```
+
+---
+
+### 3) `POST /conversations` — Criar uma nova conversa
+Cria uma conversa vazia na sessão e devolve o `conversation_id`.
+
+**Request JSON (todos os campos são opcionais):**
+```json
+{
+  "titulo": "Dúvidas sobre hospedagem",
+  "usuario": "pedropalmieri"
+}
+```
+
+**Resposta `201 Created`:**
+```json
+{
+  "conversation_id": "a7895e0e5429",
+  "usuario": "pedropalmieri",
+  "titulo": "Dúvidas sobre hospedagem",
+  "total_mensagens": 0,
+  "criada_em": "2026-12-24 15:20:00",
+  "atualizada_em": "2026-12-24 15:20:00"
+}
+```
+
+---
+
+### 4) `GET /conversations` — Listar conversas da sessão
+Retorna todas as conversas salvas do usuário (query opcional `?usuario=pedropalmieri`), ordenadas da mais recente para a mais antiga.
+
+**Resposta `200 OK`:**
+```json
+{
+  "usuario": "pedropalmieri",
+  "total": 2,
+  "conversas": [
+    {
+      "conversation_id": "a7895e0e5429",
+      "usuario": "pedropalmieri",
+      "titulo": "Qual o limite de hospedagem?",
+      "criada_em": "2026-12-24 15:20:00",
+      "atualizada_em": "2026-12-24 15:21:10",
+      "total_mensagens": 2
+    }
+  ]
+}
+```
+
+---
+
+### 5) `GET /conversations/{conversation_id}` — Consultar histórico de uma conversa
+Retorna os metadados da conversa e a lista ordenada de mensagens (do usuário e do assistente).
+
+**Resposta `200 OK`:**
+```json
+{
+  "conversation_id": "a7895e0e5429",
+  "usuario": "pedropalmieri",
+  "titulo": "Qual o limite de hospedagem?",
+  "criada_em": "2026-12-24 15:20:00",
+  "atualizada_em": "2026-12-24 15:21:10",
+  "total_mensagens": 2,
+  "mensagens": [
+    {
+      "id": 1,
+      "autor": "usuario",
+      "conteudo": "Qual o limite de hospedagem?",
+      "fontes": [],
+      "chunks_rerankeados": [],
+      "criada_em": "2026-12-24 15:21:10"
+    },
+    {
+      "id": 2,
+      "autor": "assistente",
+      "conteudo": "O limite de reembolso para hospedagem é de R$ 350,00 por diária... Fontes: Chunk 005",
+      "fontes": ["005"],
+      "chunks_rerankeados": [
+        {
+          "chunk_id": "005",
+          "titulo": "Hospedagem",
+          "arquivo": "005_hospedagem.txt",
+          "conteudo": "...",
+          "similaridade": 0.89,
+          "nota_rerank": 10.0,
+          "motivo_rerank": "Responde diretamente ao limite de hospedagem."
+        }
+      ],
+      "criada_em": "2026-12-24 15:21:10"
+    }
+  ]
+}
+```
+
+**Erro `404 Not Found`:** quando `conversation_id` não existe.
+
+---
+
+### 6) `POST /conversations/{conversation_id}/messages` — Enviar pergunta em uma conversa
+Executa o grafo LangGraph (`retrieve -> rerank -> generate`), grava a pergunta e a resposta no SQLite e devolve o resultado completo.
+
+**Request JSON:**
+```json
+{
+  "pergunta": "Qual é o limite diário de reembolso para despesas com alimentação?",
+  "top_k": 5,
+  "top_n": 3,
+  "usar_rerank": true
+}
+```
+*(Apenas `pergunta` é obrigatório; os demais usam os padrões do `.env`.)*
+
+**Resposta `200 OK`:**
+```json
+{
+  "conversation_id": "a7895e0e5429",
+  "titulo": "Qual é o limite diário de reembolso para despesas com...",
+  "pergunta": "Qual é o limite diário de reembolso para despesas com alimentação?",
+  "resposta": "O limite diário de reembolso para despesas com alimentação é de R$ 120,00...",
+  "fontes": ["006"],
+  "mensagem_usuario": { "id": 1, "autor": "usuario", "conteudo": "..." },
+  "mensagem_assistente": { "id": 2, "autor": "assistente", "conteudo": "...", "fontes": ["006"] },
+  "chunks_recuperados": [ "..." ],
+  "chunks_rerankeados": [ "..." ],
+  "chunks_selecionados": [ "..." ]
+}
+```
+
+**Códigos de erro:**
+- `400 Bad Request`: pergunta vazia ou chave `GEMINI_API_KEY` inválida.
+- `404 Not Found`: `conversation_id` não encontrado.
+- `409 Conflict`: ChromaDB ainda vazio (falta rodar `POST /index` ou `main.py --index`).
+
+---
+
+### 7) `DELETE /conversations/{conversation_id}` — Excluir conversa
+Apaga a conversa e todas as mensagens vinculadas.
+
+**Resposta `200 OK`:**
+```json
+{
+  "status": "ok",
+  "conversation_id": "a7895e0e5429"
+}
+```
+
+---
+
+### 8) `POST /ask` — Pergunta avulsa (sem histórico)
+Mantida para testes rápidos no Postman quando você não precisa salvar histórico em uma conversa. Usa o mesmo Request JSON de `POST /conversations/{conversation_id}/messages` e retorna `pergunta`, `resposta`, `fontes`, `chunks_recuperados`, `chunks_rerankeados` e `chunks_selecionados`.
+
+---
+
+## 4. Exemplo rápido de validação no Postman / `curl`
+
+```bash
+# 1) Criar conversa e guardar o ID
+curl -X POST http://localhost:8000/conversations \
+  -H "Content-Type: application/json" \
+  -d '{}'
+
+# 2) Enviar uma pergunta usando o conversation_id retornado acima
+curl -X POST http://localhost:8000/conversations/SEU_CONVERSATION_ID/messages \
+  -H "Content-Type: application/json" \
+  -d '{"pergunta": "Qual o prazo de prestação de contas?", "top_k": 5, "usar_rerank": true}'
+
+# 3) Listar todas as conversas da sessão
+curl http://localhost:8000/conversations
+
+# 4) Consultar o histórico salvo daquela conversa
+curl http://localhost:8000/conversations/SEU_CONVERSATION_ID
+```
