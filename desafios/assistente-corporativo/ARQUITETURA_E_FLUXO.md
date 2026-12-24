@@ -1,203 +1,167 @@
-# Arquitetura, Desenho do Fluxo e Guia de Indexação
+# Arquitetura, Desenho do Fluxo, Bancos de Dados e Indexação
 
 - **Autor:** Pedro Palmieri (`pedropalmieri`)
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
 - **README do desafio:** [README.md](README.md)
+- **Contrato completo da API:** [CONTRATO_API.md](CONTRATO_API.md)
+- **Documentação do front-end React:** [frontend/README.md](frontend/README.md)
 - **Passo a passo de instalação e testes:** [PASSO_A_PASSO.md](PASSO_A_PASSO.md)
 
-Este documento reúne o desenho completo de como o Assistente Corporativo funciona, como fazer a indexação no banco vetorial ChromaDB passo a passo e o que acontece em cada etapa do projeto.
+Este documento explica como todas as peças do Assistente Corporativo se conectam de ponta a ponta: os dois bancos de dados usados, o processo de indexação, o fluxo no LangGraph, a API FastAPI e o chat em React.
 
 ---
 
-## 1. Como fazer a indexação (passo a passo)
+## 1. Os dois bancos de dados do projeto
 
-A **indexação** é a etapa que lê os 15 arquivos de texto da política (`chunks/`), transforma cada texto em um vetor numérico (embedding) com o Google Gemini e grava tudo no banco vetorial local **ChromaDB** (`chroma_db/`).
+Neste desafio, usei **dois bancos locais leves**, cada um com uma responsabilidade diferente (ambos ignorados no `.gitignore` para não versionar arquivos binários locais no GitHub):
 
-Você precisa rodar a indexação **pelo menos uma vez** antes de fazer perguntas (ou sempre que alterar algum arquivo em `chunks/`).
+| Banco | Arquivo / Pasta local | Tecnologia | Para que serve | Módulo responsável |
+|---|---|---|---|---|
+| **Banco Vetorial** | `chroma_db/` | **ChromaDB** (`PersistentClient`, distância de cosseno) | Guarda os 15 vetores de embedding (3072 dimensões), os textos originais dos chunks e seus metadados (`chunk_id`, `titulo`, `arquivo`) para fazer **busca semântica `Top-K`** | [src/indexing.py](src/indexing.py) e [src/retrieval.py](src/retrieval.py) |
+| **Banco de Conversas** | `chat_history.db` | **SQLite** (`sqlite3` nativo do Python) | Guarda o histórico das conversas criadas no chat React ou via Postman, separadas por `conversation_id`, em duas tabelas (`conversas` e `mensagens`) | [src/database.py](src/database.py) |
 
-### Antes de indexar (pré-requisitos)
-1. Ambiente virtual ativado e dependências instaladas:
-   ```bash
-   source .venv/bin/activate
-   python -m pip install -r desafios/assistente-corporativo/requirements.txt
-   ```
-2. Chave `GEMINI_API_KEY` preenchida em `desafios/assistente-corporativo/.env`.
+### Por que separar em dois bancos
+- O **ChromaDB** é especializado em buscar textos por significado (similaridade entre vetores numéricos), mas não foi feito para guardar histórico relacional de chats por `conversation_id`.
+- O **SQLite** é nativo do Python, simples de consultar e perfeito para gravar linhas de `conversas` e `mensagens` com chave estrangeira (`ON DELETE CASCADE`) sem precisar subir servidor externo.
 
-### Forma 1 — Pela linha de comando (recomendada)
-Entre na pasta do desafio e execute:
+---
 
-```bash
-cd desafios/assistente-corporativo
-python main.py --index --reset
-```
+## 2. Como fazer a indexação (passo a passo)
 
-- `--index`: executa a leitura dos 15 chunks, gera os embeddings e grava no ChromaDB.
-- `--reset`: apaga a coleção antiga antes de gravar, garantindo um índice limpo do zero.
+A **indexação** lê os 15 arquivos `.txt` de `chunks/`, gera os embeddings com `gemini-embedding-001` e salva tudo no **ChromaDB** (`chroma_db/`). Você precisa rodar isso pelo menos uma vez antes de consultar (ou sempre que alterar algum chunk).
 
-Saída esperada no terminal:
-```text
-Indexação concluída:
-  - total_chunks: 15
-  - dimensao_embedding: 3072
-  - modelo_embedding: gemini-embedding-001
-  - colecao: politica_viagens_corporativas
-  - pasta_chroma: .../desafios/assistente-corporativo/chroma_db
-```
-
-### Forma 2 — Pela API REST (Swagger `/docs` ou Postman — ideal para apresentação)
-Com a API rodando (`uvicorn api:app --reload`), abra http://localhost:8000/docs na seção **Indexação** ou use no Postman/`curl`:
+### Forma 1 — Pelo Swagger (`/docs`) ou Postman (mais visual para apresentação)
+Com a API rodando (`uvicorn api:app --reload`), abra http://localhost:8000/docs na seção **Indexação** ou execute via Postman/`curl`:
 
 ```bash
-# 1) Ver o estado atual do que já está indexado (lista os chunks 001..015)
+# 1) Ver o estado atual do ChromaDB (lista os chunks 001..015 já gravados)
 curl http://localhost:8000/index/status
 
-# 2) Fazer a indexação (ou reindexação com reset: true) sem usar o terminal
+# 2) Indexar ou reindexar todos os 15 chunks pela API
 curl -X POST http://localhost:8000/index \
   -H "Content-Type: application/json" \
   -d '{"reset": true}'
 
-# 3) (Opcional) Limpar o índice para demonstrar a indexação do zero
+# 3) (Opcional para demo) Limpar o ChromaDB para mostrar a indexação do zero
 curl -X DELETE http://localhost:8000/index
 ```
 
-### Forma 3 — Junto com a bateria oficial de testes
-```bash
-python evaluate.py --reindex
-```
+### Forma 2 — Pelo Chat Web em React (`http://localhost:8000/`)
+Se o ChromaDB estiver vazio (`0/15 chunks`), aparece o botão **"Indexar base"** no cabeçalho do chat. Clicar nele dispara `POST /index` com `{"reset": true}` e atualiza o selo para `15/15 chunks`.
 
-### Como confirmar que a indexação deu certo
-Rode este comando local (não consome API) para conferir quantos registros estão salvos no ChromaDB e ver um exemplo:
-
+### Forma 3 — Pela linha de comando (`main.py` ou `evaluate.py`)
 ```bash
-python -c "from src.config import carregar_config; from src.indexing import abrir_colecao_chroma; col = abrir_colecao_chroma(carregar_config()); print('Total indexado:', col.count()); print(col.get(ids=['006'], include=['documents', 'metadatas']))"
+cd desafios/assistente-corporativo
+python main.py --index --reset
 ```
+*(Ou `python evaluate.py --reindex` para reindexar e já rodar as 9 perguntas do enunciado.)*
 
 ---
 
-## 2. Desenho completo do sistema (visão geral)
-
-O projeto tem **dois momentos separados**:
-1. **Fluxo de Indexação** (roda uma vez para preparar a base no ChromaDB);
-2. **Fluxo de Consulta** (roda toda vez que o colaborador envia uma pergunta).
+## 3. Desenho completo do sistema (ponta a ponta)
 
 ```mermaid
 flowchart TD
-    subgraph F1["FASE 1: INDEXAÇÃO (preparação da base)"]
-        A1["15 arquivos .txt em chunks/ (texto original sem alteração)"]
-        A2["src/indexing.py: extrai chunk_id e titulo do nome do arquivo"]
-        A3["Gemini gemini-embedding-001: gera 15 vetores de 3072 dimensões"]
-        A4[("ChromaDB local em chroma_db/ (coleção com distância de cosseno)")]
+    subgraph F1["FASE 1: INDEXAÇÃO NO BANCO VETORIAL"]
+        A1["15 arquivos .txt em chunks/ (texto intacto)"]
+        A2["src/indexing.py: extrai chunk_id e titulo"]
+        A3["Gemini gemini-embedding-001: vetores de 3072 dimensões"]
+        A4[("ChromaDB local (chroma_db/) - busca por cosseno")]
         A1 --> A2 --> A3 --> A4
     end
 
-    subgraph F2["FASE 2: CONSULTA EM TEMPO REAL (LangGraph)"]
-        B1["Entrada da pergunta: CLI (main.py), Postman (/ask), Chat React (/) ou evaluate.py"]
-        B2["Nó 1 - retrieve (src/retrieval.py): gera embedding da pergunta e busca Top-K no ChromaDB"]
-        B3["Nó 2 - rerank (src/retrieval.py): Gemini dá nota 0 a 10 com Pydantic e filtra nota >= 3.0"]
-        B4{"Passou algum chunk no filtro?"}
-        B5["Nó 3 - generate (src/generation.py): monta contexto com IDs e gera resposta fundamentada"]
-        B6["Fallback RF07: devolve resposta padrão de ausência de contexto (sem chamar LLM)"]
-        B7["Saída final: resposta clara + lista de fontes (ex.: Chunk 005, Chunk 006)"]
+    subgraph F2["FASE 2: INTERFACES E API FASTAPI"]
+        U1["Chat React em GET / (frontend/)"]
+        U2["Swagger (/docs) e Postman"]
+        U3["CLI (main.py) e Avaliação (evaluate.py)"]
+        API["FastAPI (api.py): /health, /index/*, /conversations/*, /ask"]
+        SQL[("SQLite local (chat_history.db) - tabelas conversas e mensagens")]
 
-        B1 --> B2 --> B3 --> B4
-        B4 -- "Sim (Top-N chunks)" --> B5 --> B7
-        B4 -- "Não (0 chunks)" --> B6 --> B7
+        U1 --> API
+        U2 --> API
+        API <--> SQL
     end
 
-    A4 -. "Consulta semântica Top-K" .-> B2
+    subgraph F3["FASE 3: PIPELINE RAG NO LANGGRAPH (src/graph.py)"]
+        B1["Nó 1 - retrieve (src/retrieval.py): embedding da pergunta + Top-K no ChromaDB"]
+        B2["Nó 2 - rerank (src/retrieval.py): Gemini dá nota 0 a 10 com Pydantic e filtra >= 3.0"]
+        B3{"Passou algum chunk no filtro?"}
+        B4["Nó 3 - generate (src/generation.py): monta contexto + PROMPT_GERACAO no Gemini"]
+        B5["Fallback RF07: devolve RESPOSTA_SEM_CONTEXTO (sem chamar LLM)"]
+        B6["Retorno: resposta fundamentada + fontes + notas de reranking"]
+
+        B1 --> B2 --> B3
+        B3 -- "Sim (Top-N chunks)" --> B4 --> B6
+        B3 -- "Não (0 chunks)" --> B5 --> B6
+    end
+
+    API --> B1
+    U3 --> B1
+    A4 -. "Consulta Top-K" .-> B1
+    B6 -. "Grava histórico na conversa" .-> API
 ```
 
 ---
 
-## 3. Fluxo de sequência de uma pergunta
-
-O diagrama abaixo mostra exatamente a troca de informações entre cada componente quando o usuário faz uma pergunta:
+## 4. Fluxo de sequência de uma conversa completa (Front-end + API + 2 Bancos)
 
 ```mermaid
 sequenceDiagram
-    actor Colaborador
-    participant Interface as Interface (CLI / API / Chat React)
+    actor Usuario as Colaborador (pedropalmieri)
+    participant Front as Front-end React (/)
+    participant API as FastAPI (api.py)
+    participant SQLite as SQLite (chat_history.db)
     participant Grafo as LangGraph (EstadoRAG)
-    participant GeminiEmb as Gemini Embedding (gemini-embedding-001)
+    participant Emb as Gemini Embedding
     participant Chroma as ChromaDB (chroma_db/)
-    participant GeminiLLM as Gemini Chat (gemini-3.5-flash-lite)
+    participant LLM as Gemini Chat (gemini-3.5-flash-lite)
 
-    Colaborador->>Interface: Envia pergunta
-    Interface->>Grafo: consultar_assistente(pergunta, top_k, top_n)
+    Usuario->>Front: Clica em "+ Nova conversa" ou envia pergunta
+    Front->>API: POST /conversations
+    API->>SQLite: INSERT INTO conversas (id, usuario, titulo)
+    SQLite-->>API: conversation_id criado
+    API-->>Front: 201 Created { conversation_id }
+
+    Front->>API: POST /conversations/{id}/messages { pergunta, top_k, usar_rerank }
+    API->>SQLite: Valida se conversation_id existe
+    API->>Grafo: consultar_assistente(pergunta, config, top_k, usar_rerank)
 
     Note over Grafo: Nó 1: retrieve
-    Grafo->>GeminiEmb: embed_query(pergunta)
-    GeminiEmb-->>Grafo: Vetor numérico (3072 dimensões)
+    Grafo->>Emb: embed_query(pergunta)
+    Emb-->>Grafo: Vetor (3072 dimensões)
     Grafo->>Chroma: query(vetor, n_results=Top-K)
-    Chroma-->>Grafo: Top-K chunks + metadados + distâncias de cosseno
+    Chroma-->>Grafo: Top-K chunks + distâncias de cosseno
 
     Note over Grafo: Nó 2: rerank (RF04)
-    Grafo->>GeminiLLM: Avalia Top-K chunks com saída Pydantic (nota 0 a 10)
-    GeminiLLM-->>Grafo: Notas + motivos por chunk
-    Grafo->>Grafo: Ordena por nota, descarta < 3.0 e limita a Top-N
+    Grafo->>LLM: Avalia Top-K chunks (nota 0 a 10 + motivo)
+    LLM-->>Grafo: ResultadoRerank (Pydantic)
+    Grafo->>Grafo: Ordena, descarta < 3.0 e limita a Top-N
 
     Note over Grafo: Nó 3: generate (RF05, RF06, RF07)
-    alt Nenhum chunk selecionado (pergunta fora da base)
-        Grafo-->>Interface: RESPOSTA_SEM_CONTEXTO (sem chamar LLM)
-    else Pelo menos 1 chunk relevante
-        Grafo->>GeminiLLM: PROMPT_GERACAO + contexto com IDs + pergunta
-        GeminiLLM-->>Grafo: Resposta fundamentada + Fontes
-        Grafo-->>Interface: EstadoRAG completo (resposta, fontes, chunks)
+    alt 0 chunks selecionados (fora da base)
+        Grafo-->>API: RESPOSTA_SEM_CONTEXTO (sem chamar LLM)
+    else Chunks relevantes selecionados
+        Grafo->>LLM: PROMPT_GERACAO + contexto com IDs + pergunta
+        LLM-->>Grafo: Resposta fundamentada + Fontes
+        Grafo-->>API: EstadoRAG completo
     end
 
-    Interface-->>Colaborador: Exibe resposta e fontes utilizadas
+    API->>SQLite: INSERT mensagem do usuário + atualiza título se for a 1ª pergunta
+    API->>SQLite: INSERT mensagem do assistente (resposta + fontes + chunks)
+    API-->>Front: 200 OK { conversation_id, titulo, resposta, fontes, chunks_rerankeados }
+    Front-->>Usuario: Exibe resposta, tags de fontes e rastreio do RAG
 ```
 
 ---
 
-## 4. Como funciona cada etapa em detalhe
+## 5. Explicação de cada etapa do processo
 
-### Etapa 1 — Leitura dos documentos (`chunks/` e `src/indexing.py`)
-- A pasta `chunks/` guarda 15 arquivos `.txt` (`001_objetivo_e_abrangencia.txt` até `015_responsabilidades_do_colaborador.txt`).
-- Como o enunciado pede para **não fazer novo chunking**, o texto dentro de cada arquivo é lido exatamente como veio.
-- Os metadados (`chunk_id`, `titulo` e `arquivo`) são extraídos automaticamente do nome do arquivo. Por exemplo, `006_alimentacao.txt` vira `chunk_id="006"` e `titulo="Alimentacao"`.
-
-### Etapa 2 — Geração de embeddings (`gemini-embedding-001`)
-- Um embedding é uma lista de números (aqui, **3072 números**) que representa o significado do texto.
-- Textos com assuntos parecidos ficam "próximos" nesse espaço numérico, mesmo que usem palavras diferentes (por exemplo, *"quanto posso gastar almoçando"* fica próximo de *"despesas com alimentação"*).
-- Usamos o **mesmo modelo** (`gemini-embedding-001`) tanto para indexar os 15 chunks quanto para vetorizar a pergunta do usuário.
-
-### Etapa 3 — Armazenamento no ChromaDB (`chroma_db/`)
-- O `PersistentClient` grava a coleção `politica_viagens_corporativas` em disco na pasta `chroma_db/` (ignorada pelo `.gitignore`).
-- Configuramos a métrica de distância de cosseno (`hnsw:space: cosine`).
-- Usamos `colecao.upsert(ids=...)` passando o `chunk_id` como identificador fixo: assim, se você rodar a indexação novamente, o ChromaDB atualiza os 15 registros sem criar duplicatas.
-
-### Etapa 4 — Busca semântica `Top-K` (`src/retrieval.py` → `buscar_chunks`)
-- A pergunta do usuário é transformada em vetor e comparada com os 15 vetores do ChromaDB.
-- O banco devolve os `Top-K` trechos mais próximos (padrão `5`, configurável no `.env`, na CLI `--top-k`, na API e no Chat React).
-- Como o ChromaDB retorna distância de cosseno (quanto menor, mais parecido), o código converte para similaridade (`1 - distância`) para ficar mais fácil de ler e depurar.
-
-### Etapa 5 — Reranking e filtro de relevância (`src/retrieval.py` → `reordenar_chunks`)
-- A busca vetorial sempre devolve `Top-K` resultados, mesmo quando a pergunta não tem nada a ver com a política (como *"Posso levar acompanhante?"*).
-- Para resolver isso, o nó `rerank` envia a pergunta + os `Top-K` candidatos para o `gemini-3.5-flash-lite` com validação Pydantic (`ResultadoRerank`), pedindo uma nota de `0` a `10` e um motivo curto para cada trecho.
-- Depois o código:
-  1. reordena os chunks pela maior nota;
-  2. descarta qualquer chunk com nota menor que `RERANK_MIN_SCORE` (`3.0`);
-  3. mantém no máximo `RERANK_TOP_N` (`3`) chunks.
-- Na pergunta sobre acompanhante, todos os trechos recebem nota baixa e são descartados (`0` chunks selecionados). Na pergunta sobre hospedagem e alimentação, tanto `Chunk 005` quanto `Chunk 006` recebem nota `10.0/10` e seguem juntos para a geração.
-
-### Etapa 6 — Geração fundamentada (`src/generation.py` → `gerar_resposta`)
-- **Se `chunks_selecionados` estiver vazio:** retorna imediatamente `RESPOSTA_SEM_CONTEXTO`, avisando que a documentação não tem aquela informação, sem gastar chamada no LLM (**RF07**).
-- **Se houver chunks selecionados:** `montar_contexto()` formata os textos identificando cada trecho (`[Chunk 006 - Alimentacao (006_alimentacao.txt)]`) e envia ao Gemini com `PROMPT_GERACAO`, que obriga o modelo a:
-  - responder só pelo contexto;
-  - não inventar regras;
-  - incluir restrições, exceções e aprovações presentes no texto;
-  - mostrar cálculos passo a passo (incluindo contagem dia a dia em dias úteis);
-  - citar as fontes usadas ao final.
-
-### Etapa 7 — Orquestração com LangGraph (`src/graph.py` → `criar_grafo_rag`)
-- O LangGraph gerencia um estado único (`EstadoRAG`) que atravessa os três nós em sequência (`START -> retrieve -> rerank -> generate -> END`).
-- Cada nó lê o que precisa do estado e devolve apenas os campos novos que produziu (`chunks_recuperados`, depois `chunks_rerankeados` e `chunks_selecionados`, e por fim `contexto`, `resposta` e `fontes`).
-
-### Etapa 8 — Formas de uso e validação
-Com o grafo pronto em `src/graph.py`, o mesmo núcleo atende quatro interfaces sem duplicar lógica:
-- **Terminal (`main.py`):** indexação (`--index --reset`), pergunta única (`--ask`) e chat interativo.
-- **Avaliação oficial (`evaluate.py`):** roda as 9 perguntas do enunciado e gera `evidencias_testes.md` e `evidencias_testes.json` (**9/9 acertos**).
-- **API REST (`api.py`):** rotas `GET /health`, `POST /index`, `POST /ask` e Swagger `/docs` para Postman e integrações.
-- **Chat Web em React (`frontend/`):** interface simples servida em `GET /` para conversar pelo navegador e inspecionar os chunks avaliados.
-- **Testes automatizados (`tests/`):** **37 testes** `unittest` offline cobrindo todos os módulos e rotas.
+1. **Leitura dos chunks (`src/indexing.py`):** lê `chunks/001_*.txt` a `015_*.txt` mantendo o texto intacto (sem chunking adicional) e extrai `chunk_id` e `titulo` do nome do arquivo.
+2. **Embeddings (`gemini-embedding-001`):** converte cada texto em um vetor de 3072 números. O mesmo modelo vetoriza os chunks na indexação e a pergunta na hora da consulta.
+3. **Armazenamento vetorial (`ChromaDB`):** salva vetores, textos originais e metadados em `chroma_db/` com distância de cosseno e `upsert` pelo `chunk_id` (evitando duplicatas). Pode ser inspecionado por `GET /index/status` e limpo por `DELETE /index`.
+4. **Busca semântica `Top-K` (`src/retrieval.py` → `buscar_chunks`):** busca os `K` trechos mais próximos da pergunta e converte distância de cosseno em similaridade (`1 - distância`).
+5. **Reranking e corte de ruído (`src/retrieval.py` → `reordenar_chunks`):** o `gemini-3.5-flash-lite` avalia cada candidato de `0` a `10` com validação Pydantic, reordena pela maior nota, descarta o que fica abaixo de `RERANK_MIN_SCORE` (`3.0`) e mantém no máximo `RERANK_TOP_N` (`3`).
+6. **Geração fundamentada (`src/generation.py` → `gerar_resposta`):** se nenhum chunk passar no filtro, devolve `RESPOSTA_SEM_CONTEXTO` sem chamar o LLM (**RF07**). Havendo chunks, monta o contexto identificado por ID e instrui o modelo a responder só pelo texto, incluindo restrições, aprovações, cálculos passo a passo e fontes.
+7. **Orquestração (`src/graph.py`):** o LangGraph (`StateGraph`) conecta `START -> retrieve -> rerank -> generate -> END` compartilhando o estado `EstadoRAG`.
+8. **Persistência das conversas (`src/database.py`):** ao usar as rotas `/conversations` (via front-end React, Swagger ou Postman), cada chat ganha um `conversation_id` único no SQLite (`chat_history.db`), mantendo histórico independente por conversa.
+9. **Interfaces e testes (`api.py`, `frontend/`, `main.py`, `evaluate.py`, `tests/`):** o mesmo núcleo RAG alimenta o chat React (`/`), a API REST (`/docs`, `/index/*`, `/conversations/*`, `/ask`), a CLI (`main.py`), a bateria das 9 perguntas (`evaluate.py`) e os **43 testes** automatizados (`unittest`).

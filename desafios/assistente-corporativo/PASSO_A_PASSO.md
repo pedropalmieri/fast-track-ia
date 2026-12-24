@@ -3,7 +3,9 @@
 - **Autor:** Pedro Palmieri (`pedropalmieri`)
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
 - **README principal do desafio:** [README.md](README.md)
-- **Desenho do fluxo e arquitetura visual:** [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md)
+- **Desenho do fluxo, arquitetura e bancos de dados:** [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md)
+- **Contrato da API REST (`/index`, `/conversations`, `/ask`):** [CONTRATO_API.md](CONTRATO_API.md)
+- **Documentação do front-end em React:** [frontend/README.md](frontend/README.md)
 
 Este guia documenta, na ordem em que construí e validei o projeto, todas as etapas: criação da estrutura, indexação no ChromaDB, validação da chave e dos modelos do Google Gemini, testes automatizados e validação final das 9 perguntas do enunciado.
 
@@ -35,9 +37,11 @@ Montei o desafio em partes pequenas, criando e testando um módulo por vez antes
    - `main.py` permite indexar (`--index --reset`), fazer pergunta única (`--ask`), desligar o reranking (`--no-rerank`) ou conversar em modo chat.
    - `evaluate.py` roda automaticamente as 9 perguntas do enunciado e salva `evidencias_testes.md` e `evidencias_testes.json`.
 9. **Testes automatizados (`tests/`)**
-   - Criei 8 arquivos de teste com `unittest` (37 testes no total) cobrindo todos os módulos e as rotas da API antes e depois de cada alteração.
-10. **API REST e front-end simples em React (`api.py` e `frontend/`)**
-    - Criei uma API com FastAPI expondo `GET /health`, `POST /index` e `POST /ask` (prontas para Postman e com Swagger em `/docs`) e uma interface de chat em React 18 servida diretamente em `GET /` sem precisar instalar Node.js.
+   - Criei 9 arquivos de teste com `unittest` (43 testes no total) cobrindo todos os módulos, o banco SQLite e todas as rotas da API antes e depois de cada alteração.
+10. **Persistência de conversas em SQLite (`src/database.py`)**
+    - Criei duas tabelas simples (`conversas` e `mensagens`) em `chat_history.db` para permitir múltiplos chats independentes por `conversation_id`.
+11. **API REST e front-end em React (`api.py` e `frontend/`)**
+    - Criei uma API com FastAPI organizada por tags no Swagger (`/docs`): **Status** (`/health`), **Indexação** (`GET /index/status`, `POST /index`, `DELETE /index`), **Conversas** (`/conversations/*`) e **Consultas** (`/ask`), além do chat moderno em React servido em `GET /`.
 
 ---
 
@@ -165,20 +169,20 @@ python -m py_compile src/*.py main.py evaluate.py tests/*.py
 ```
 Se não imprimir nada e retornar código `0`, a sintaxe está 100% válida.
 
-### Etapa B — Testes automatizados offline (`unittest` — 37 testes)
-Testa toda a lógica de configuração, leitura de chunks, gravação/consulta no ChromaDB (em pasta temporária), reranking, geração sem contexto, fluxo do LangGraph, CLI, rotas da API e gerador de relatório — **sem consumir cota da API**:
+### Etapa B — Testes automatizados offline (`unittest` — 43 testes)
+Testa toda a lógica de configuração, leitura de chunks, gravação/consulta/inspeção no ChromaDB (em pasta temporária), persistência de conversas no SQLite, reranking, geração sem contexto, fluxo do LangGraph, CLI, rotas da API e gerador de relatório — **sem consumir cota da API**:
 
 ```bash
-# Rodar todos os 37 testes
-python -m unittest discover -s tests -v
+# Rodar todos os 43 testes (com verificação de avisos)
+python -W default -m unittest discover -s tests -v
 
 # Ou rodar um módulo específico (exemplos)
 python -m unittest tests/test_indexing.py -v
-python -m unittest tests/test_retrieval.py -v
+python -m unittest tests/test_database.py -v
 python -m unittest tests/test_graph.py -v
 python -m unittest tests/test_api.py -v
 ```
-Resultado esperado: `Ran 37 tests ... OK`.
+Resultado esperado: `Ran 43 tests ... OK`.
 
 ### Etapa C — Testes manuais na CLI (`main.py`)
 Com o ChromaDB já indexado (Parte 4), teste diferentes cenários no terminal:
@@ -225,28 +229,44 @@ Ao final, confira os arquivos gerados:
 - [evidencias_testes.md](evidencias_testes.md): tabela resumo (`9/9` na busca `Top-K` e `9/9` após reranking/filtro) + detalhes por pergunta com similaridade, nota de reranking, motivo, resposta gerada e resposta esperada do enunciado.
 - [evidencias_testes.json](evidencias_testes.json): todos os dados da execução em formato JSON para consulta programática.
 
-### Etapa E — Testar pela API (Postman / curl) e pelo Chat em React
+### Etapa E — Testar pela API (Swagger / Postman / curl), SQLite e Chat em React
 
 1. Suba o servidor local dentro de `desafios/assistente-corporativo/`:
    ```bash
    uvicorn api:app --reload
    ```
-2. **Pelo navegador (front-end em React):** abra http://localhost:8000/, clique em um dos exemplos ou digite sua pergunta. Você pode ajustar `Top-K`, ligar/desligar o reranking e abrir *"Ver chunks avaliados"* em cada resposta.
-3. **Pelo Swagger (documentação interativa):** abra http://localhost:8000/docs para testar todas as rotas clicando em *Try it out*.
-4. **Pelo Postman ou `curl`:**
+2. **Pelo Swagger (documentação interativa):** abra http://localhost:8000/docs. As rotas ficam agrupadas em **Status**, **Indexação**, **Conversas** e **Consultas**. Você pode testar a indexação inteira por lá:
+   - `GET /index/status` → vê os `15/15` chunks indexados (ou `0/15` se ainda não indexou);
+   - `DELETE /index` → zera o ChromaDB para demonstração;
+   - `POST /index` com `{"reset": true}` → reindexa os 15 chunks sem usar o terminal.
+3. **Pelo navegador (front-end em React):** abra http://localhost:8000/.
+   - Clique em **"+ Nova conversa"** na barra lateral para abrir chats separados;
+   - Use os 4 cards de exemplo ou digite sua dúvida, ajuste `Top-K` e o checkbox de reranking;
+   - Clique no selo `ID: ...` no cabeçalho para copiar o `conversation_id` e consultar o mesmo histórico no Swagger/Postman (`GET /conversations/{conversation_id}`);
+   - Abra **"Ver rastreio do RAG"** abaixo de qualquer resposta para ver similaridade e nota de reranking de cada chunk.
+4. **Pelo Postman ou `curl`** (contrato completo em [CONTRATO_API.md](CONTRATO_API.md)):
    ```bash
-   # 1) Conferir status e chunks indexados
+   # 1) Conferir status geral e do índice
    curl http://localhost:8000/health
+   curl http://localhost:8000/index/status
 
-   # 2) Indexar / reindexar (opcional se já rodou main.py --index)
-   curl -X POST http://localhost:8000/index \
+   # 2) Criar uma conversa e guardar o conversation_id
+   curl -X POST http://localhost:8000/conversations \
      -H "Content-Type: application/json" \
-     -d '{"reset": true}'
+     -d '{}'
 
-   # 3) Fazer uma pergunta
-   curl -X POST http://localhost:8000/ask \
+   # 3) Enviar uma pergunta dentro da conversa criada
+   curl -X POST http://localhost:8000/conversations/SEU_CONVERSATION_ID/messages \
      -H "Content-Type: application/json" \
      -d '{"pergunta": "Qual é o limite diário de reembolso para despesas com alimentação?", "top_k": 5, "usar_rerank": true}'
+
+   # 4) Listar todas as conversas da sessão e inspecionar uma específica
+   curl http://localhost:8000/conversations
+   curl http://localhost:8000/conversations/SEU_CONVERSATION_ID
+   ```
+5. **Inspecionar diretamente o banco SQLite de conversas (`chat_history.db`):**
+   ```bash
+   python -c "from src.config import carregar_config; from src.database import listar_conversas; print(listar_conversas(carregar_config().chat_db_path))"
    ```
 
 ---
