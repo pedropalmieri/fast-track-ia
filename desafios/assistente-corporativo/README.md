@@ -34,7 +34,7 @@ As principais limitações desta solução são:
 
 ## 2. Escolhas técnicas
 
-- **Embeddings (`gemini-embedding-001`) e LLM (`gemini-2.5-flash`):** escolhi o Google Gemini porque funciona bem em português e usa uma única chave de API (`GEMINI_API_KEY`) para embeddings, reranking e resposta. Usei `temperature=0.0` para deixar as respostas mais consistentes e fiéis ao texto.
+- **Embeddings (`gemini-embedding-001`) e LLM (`gemini-3.5-flash-lite`):** escolhi o Google Gemini porque funciona bem em português e usa uma única chave de API (`GEMINI_API_KEY`) para embeddings, reranking e resposta. Usei `temperature=0.0` para deixar as respostas mais consistentes e fiéis ao texto.
 - **Banco vetorial (`ChromaDB`):** escolhi o ChromaDB local (`PersistentClient`) por ser leve e gravar em disco sem precisar subir Docker ou servidor externo. Usei distância de cosseno (`cosine`) e o próprio `chunk_id` como identificador, assim rodar a indexação de novo atualiza sem duplicar dados.
 - **Reranking (`RF04`):** fiz um reranking simples com saída estruturada (Pydantic), atribuindo nota de 0 a 10 e um motivo curto para cada chunk recuperado. Ele ajuda a manter todos os trechos relevantes quando a pergunta junta dois assuntos (como hospedagem e alimentação) e corta trechos irrelevantes quando a pergunta está fora da base (`RF07`).
 - **Orquestração (`LangGraph`):** usei `StateGraph` com um estado compartilhado (`EstadoRAG`) passando por três nós em ordem:
@@ -126,6 +126,18 @@ Esse script testa todas as 9 perguntas do enunciado, confere se os chunks espera
 
 ---
 
-## 6. O que pratiquei neste desafio
+## 6. Resultados dos testes
+
+Os testes automatizados (`unittest`) passaram **31/31** e a execução real das 9 perguntas oficiais do enunciado (registrada em [evidencias_testes.md](evidencias_testes.md) e [evidencias_testes.json](evidencias_testes.json)) atingiu:
+
+- **Busca semântica Top-K:** 9/9 casos com os chunks esperados recuperados.
+- **Reranking e filtro de relevância:** 9/9 casos validados, incluindo:
+  - combinação de múltiplos chunks na pergunta 3 (`Chunk 005` e `Chunk 006`, ambos nota `10.0/10`);
+  - cálculos derivados da política nas perguntas 2, 5 e 6 (5 dias úteis, R$ 2.800,00 de adiantamento e R$ 600,00 de devolução);
+  - bloqueio total na pergunta 7 (acompanhante, fora da base): nenhum chunk passou pelo filtro e o assistente informou ausência de informação sem inventar regra.
+
+---
+
+## 7. O que pratiquei neste desafio
 
 Neste exercício, consegui ver na prática como cada peça do RAG se encaixa: preparar metadados sem mexer nos chunks, gravar e consultar vetores no ChromaDB, usar um reranker para filtrar ruído, controlar o prompt para evitar respostas inventadas e organizar tudo em um grafo do LangGraph. Também adicionei testes com `unittest` para validar cada módulo antes de gastar chamadas reais da API.
