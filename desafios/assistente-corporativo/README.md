@@ -1,7 +1,8 @@
 # Desafio 2 - Assistente Corporativo (RAG com LangGraph)
 
-- **Autor:** Pedro Palmieri (`pedropalmieri`)
+- **Autor:** Pedro Palmieri (`pedropalmieri`) — Desenvolvedor Sênior Full Stack evoluindo em Engenharia de Dados e IA
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
+- **Apresentação completa do projeto (slides + roteiro de demo):** [APRESENTACAO.md](APRESENTACAO.md)
 - **Enunciado original:** [ENUNCIADO.md](ENUNCIADO.md)
 - **Desenho do fluxo, arquitetura e bancos de dados:** [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md)
 - **Contrato da API REST (Swagger / Postman):** [CONTRATO_API.md](CONTRATO_API.md)
@@ -127,6 +128,7 @@ desafios/assistente-corporativo/
 ├── .env.example             # Modelo de configuração de variáveis de ambiente
 ├── requirements.txt         # Bibliotecas Python necessárias para este desafio
 ├── ENUNCIADO.md             # Cópia do enunciado original do desafio
+├── APRESENTACAO.md          # Apresentação completa do projeto (slides + roteiro de demonstração)
 ├── ARQUITETURA_E_FLUXO.md   # Desenho do fluxo completo (Mermaid) e guia de indexação
 ├── CONSULTANDO_BANCOS.md    # Como conectar e consultar SQLite e ChromaDB (DBeaver, terminal e Python)
 ├── CONTRATO_API.md          # Contrato das 12 rotas REST (/index, /conversations, /evaluation, /debug)
@@ -136,6 +138,7 @@ desafios/assistente-corporativo/
 ```
 
 Para detalhes internos de cada parte do projeto, consulte também:
+- [APRESENTACAO.md](APRESENTACAO.md) — apresentação completa em slides (perfil, objetivo, stack, passo a passo, resultados e roteiro de demo)
 - [src/README.md](src/README.md) — documentação técnica dos módulos em `src/` (incluindo ChromaDB e SQLite)
 - [frontend/README.md](frontend/README.md) — documentação do front-end em React e sua integração com a API
 - [tests/README.md](tests/README.md) — guia dos 58 testes automatizados em `tests/`

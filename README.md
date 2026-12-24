@@ -1,9 +1,11 @@
 # Fast Track IA
 
 - **Autor:** Pedro Palmieri (`pedropalmieri`)
+- **Perfil:** Desenvolvedor Sênior Full Stack, evoluindo em Engenharia de Dados e estudando Inteligência Artificial na prática
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
+- **Apresentação do Desafio 2 (em formato de slides + roteiro de demo):** [desafios/assistente-corporativo/APRESENTACAO.md](desafios/assistente-corporativo/APRESENTACAO.md)
 
-Repositório com os estudos, checkpoints e desafios práticos da trilha de Inteligência Artificial da Compass UOL.
+Repositório com meus estudos, checkpoints e desafios práticos da trilha de Inteligência Artificial da Compass UOL — unindo minha experiência em desenvolvimento Full Stack com a evolução em Engenharia de Dados e IA.
 
 ---
 
@@ -13,7 +15,7 @@ Repositório com os estudos, checkpoints e desafios práticos da trilha de Intel
 |---|---|---|---|---|
 | **Checkpoint 01 — Monitoramento da Fauna** | `checkpoints/01-monitoramento-da-fauna/` | Limpa 5.000 registros JSON de câmeras de fauna e gera relatório em Markdown | `python checkpoints/01-monitoramento-da-fauna/analise_fauna.py` | [README](checkpoints/01-monitoramento-da-fauna/README.md) |
 | **Desafio 1 — Análise de Crédito (CredAIR)** | `desafios/analise-credito/` | Limpeza, EDA, engenharia de atributos e classificação com Regressão Logística em notebook | `cd desafios/analise-credito && jupyter lab analise_credito.ipynb` | [Enunciado](desafios/analise-credito/README.md) |
-| **Desafio 2 — Assistente Corporativo (RAG)** | `desafios/assistente-corporativo/` | Assistente RAG com LangGraph, Gemini, ChromaDB, SQLite, API FastAPI, chat em React, logs, guardrails, painel de qualidade e 55 testes | `cd desafios/assistente-corporativo && uvicorn api:app --reload` | [README](desafios/assistente-corporativo/README.md) |
+| **Desafio 2 — Assistente Corporativo (RAG)** | `desafios/assistente-corporativo/` | Assistente RAG com LangGraph, Gemini, ChromaDB, SQLite, API FastAPI, chat em React, logs, guardrails, painel visual de busca vetorial e 58 testes | `cd desafios/assistente-corporativo && uvicorn api:app --reload` | [README](desafios/assistente-corporativo/README.md) · [Apresentação](desafios/assistente-corporativo/APRESENTACAO.md) |
 
 ---
 
@@ -45,6 +47,7 @@ fast-track-ia/
 │       ├── evidencias_testes.md             # Relatório das evidências reais (9/9)
 │       ├── evidencias_testes.json           # Evidências estruturadas em JSON
 │       ├── historico_avaliacoes.json        # Histórico de evolução das rodadas de avaliação
+│       ├── APRESENTACAO.md                  # Apresentação completa em slides + roteiro de demo
 │       ├── ARQUITETURA_E_FLUXO.md           # Desenho do fluxo, ChromaDB + SQLite e indexação
 │       ├── CONSULTANDO_BANCOS.md            # Como conectar e consultar SQLite e ChromaDB (código e ferramenta visual)
 │       ├── CONTRATO_API.md                  # Contrato das 12 rotas REST e integração com React
