@@ -89,6 +89,12 @@ class TestAPI(unittest.TestCase):
 
         self.assertEqual(resp.status_code, 409)
 
+    def test_rota_raiz_serve_chat_react(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("Assistente Corporativo", resp.text)
+        self.assertIn("/static/app.js", resp.text)
+
 
 if __name__ == "__main__":
     unittest.main()

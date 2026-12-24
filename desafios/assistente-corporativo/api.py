@@ -5,9 +5,12 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 PASTA_PROJETO = Path(__file__).resolve().parent
+PASTA_FRONTEND = PASTA_PROJETO / "frontend"
 if str(PASTA_PROJETO) not in sys.path:
     sys.path.insert(0, str(PASTA_PROJETO))
 
@@ -29,6 +32,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+if PASTA_FRONTEND.exists():
+    app.mount("/static", StaticFiles(directory=str(PASTA_FRONTEND)), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def frontend_chat():
+    """Serve o front-end simples de chat em React."""
+    return FileResponse(PASTA_FRONTEND / "index.html")
 
 
 class PerguntaRequest(BaseModel):
