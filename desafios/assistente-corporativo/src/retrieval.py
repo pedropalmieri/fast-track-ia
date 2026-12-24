@@ -1,5 +1,23 @@
+from dataclasses import replace
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_google_genai import ChatGoogleGenerativeAI
+
 from src.indexing import abrir_colecao_chroma, criar_cliente_embeddings
-from src.schemas import Chunk
+from src.schemas import Chunk, ResultadoRerank
+
+PROMPT_RERANK = """Voce avalia a relevancia de trechos da politica de viagens corporativas para responder a uma pergunta.
+
+De uma nota de 0 a 10 para cada trecho:
+- 8 a 10: responde diretamente a pergunta ou a uma parte importante dela (regras, valores, prazos ou excecoes).
+- 5 a 7: traz contexto util que complementa a resposta.
+- 3 a 4: tem pouca relacao com o que foi perguntado.
+- 0 a 2: nao trata do assunto da pergunta.
+
+Regras:
+1. Se a pergunta pedir dois assuntos (ex.: hospedagem e alimentacao), de nota alta para todos os trechos que respondam a cada parte.
+2. Avalie todos os trechos usando o mesmo chunk_id informado.
+3. Se o assunto da pergunta nao existir no trecho, de nota baixa (0 a 2)."""
 
 
 def buscar_chunks(pergunta, config, top_k=None):
@@ -50,3 +68,87 @@ def buscar_chunks(pergunta, config, top_k=None):
 
     chunks_encontrados.sort(key=lambda item: item.similaridade, reverse=True)
     return chunks_encontrados
+
+
+def _normalizar_id(texto_id):
+    # Ajuda a casar o ID mesmo se o modelo devolver "Chunk 6" em vez de "006".
+    limpo = texto_id.strip().lower().replace("chunk", "").strip(" #:-")
+    if limpo.isdigit():
+        return limpo.zfill(3)
+    return limpo
+
+
+def reordenar_chunks(pergunta, chunks, config, top_n=None):
+    """Reordena os chunks recuperados por relevancia usando o Gemini (RF04).
+
+    Retorna (todos_avaliados, selecionados):
+    - todos_avaliados: todos os chunks candidatos com nota e motivo, ordenados da maior nota para a menor.
+    - selecionados: apenas os chunks com nota >= rerank_min_score, limitados a top_n.
+    """
+    if not chunks:
+        return [], []
+
+    limite = top_n if top_n is not None else config.rerank_top_n
+    if limite < 1:
+        raise ValueError("top_n precisa ser pelo menos 1.")
+
+    llm = ChatGoogleGenerativeAI(
+        model=config.llm_model,
+        temperature=0.0,
+        google_api_key=config.exigir_api_key(),
+    )
+    llm_estruturado = llm.with_structured_output(ResultadoRerank)
+
+    trechos_texto = "\n\n".join(
+        f"[Chunk {c.chunk_id} - {c.titulo}]\n{c.conteudo}"
+        for c in chunks
+    )
+    mensagem_usuario = (
+        f"Pergunta do colaborador:\n{pergunta}\n\n"
+        f"Trechos recuperados:\n{trechos_texto}"
+    )
+
+    resposta = llm_estruturado.invoke(
+        [
+            SystemMessage(content=PROMPT_RERANK),
+            HumanMessage(content=mensagem_usuario),
+        ]
+    )
+
+    avaliacoes_por_id = {
+        _normalizar_id(item.chunk_id): item for item in resposta.avaliacoes
+    }
+
+    chunks_avaliados = []
+    for chunk in chunks:
+        avaliacao = avaliacoes_por_id.get(_normalizar_id(chunk.chunk_id))
+        if avaliacao is not None:
+            chunks_avaliados.append(
+                replace(
+                    chunk,
+                    nota_rerank=float(avaliacao.nota),
+                    motivo_rerank=avaliacao.motivo.strip(),
+                )
+            )
+        else:
+            chunks_avaliados.append(
+                replace(
+                    chunk,
+                    nota_rerank=0.0,
+                    motivo_rerank="Nao avaliado pelo reranker.",
+                )
+            )
+
+    # Ordena pela nota do reranking e usa a similaridade vetorial como desempate.
+    chunks_avaliados.sort(
+        key=lambda item: (item.nota_rerank or 0.0, item.similaridade),
+        reverse=True,
+    )
+
+    selecionados = [
+        chunk
+        for chunk in chunks_avaliados
+        if (chunk.nota_rerank or 0.0) >= config.rerank_min_score
+    ][:limite]
+
+    return chunks_avaliados, selecionados
