@@ -46,7 +46,7 @@ class TestEvaluate(unittest.TestCase):
         }
         info = {
             "executado_em": "2026-12-24 14:40:00",
-            "llm_model": "gemini-2.5-flash",
+            "llm_model": "gemini-3.5-flash-lite",
             "embedding_model": "gemini-embedding-001",
             "temperature": 0.0,
             "collection_name": "politica_viagens_corporativas",

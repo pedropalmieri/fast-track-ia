@@ -13,7 +13,7 @@ class TestConfig(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             cfg = carregar_config(carregar_arquivo_env=False)
 
-        self.assertEqual(cfg.llm_model, "gemini-2.5-flash")
+        self.assertEqual(cfg.llm_model, "gemini-3.5-flash-lite")
         self.assertEqual(cfg.embedding_model, "gemini-embedding-001")
         self.assertEqual(cfg.top_k, 5)
         self.assertEqual(cfg.rerank_top_n, 3)
