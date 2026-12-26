@@ -51,14 +51,17 @@ def iniciar_chat(config, top_k, top_n, usar_rerank):
             print("Até mais!")
             break
 
-        estado = consultar_assistente(
-            pergunta=pergunta,
-            config=config,
-            top_k=top_k,
-            rerank_top_n=top_n,
-            usar_rerank=usar_rerank,
-        )
-        exibir_resultado(estado)
+        try:
+            estado = consultar_assistente(
+                pergunta=pergunta,
+                config=config,
+                top_k=top_k,
+                rerank_top_n=top_n,
+                usar_rerank=usar_rerank,
+            )
+            exibir_resultado(estado)
+        except (ValueError, RuntimeError) as erro:
+            print(f"\nAviso: {erro}\n")
 
 
 def ler_argumentos():

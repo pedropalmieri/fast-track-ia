@@ -24,6 +24,7 @@ class EstadoRAG(TypedDict, total=False):
     contexto: str
     resposta: str
     fontes: list[str]
+    bloqueado_guardrail: bool
 
 
 def criar_grafo_rag(config):

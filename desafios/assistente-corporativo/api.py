@@ -44,9 +44,10 @@ app = FastAPI(
     title="Assistente Corporativo - Política de Viagens e Reembolsos",
     description=(
         "API REST do sistema RAG com LangGraph, Google Gemini, ChromaDB, histórico de conversas em SQLite, "
-        "logs estruturados e guardrails. Use a seção **Indexação** para consultar e indexar os chunks direto pelo Swagger ou Postman."
+        "logs estruturados e guardrails. Use **Indexação** para gerenciar o ChromaDB e **Qualidade e Testes** "
+        "para inspecionar o scorecard (`/evaluation/latest`) e simular a busca vetorial (`/debug/retrieval`)."
     ),
-    version="1.3.0",
+    version="1.4.0",
 )
 
 # Libera CORS para facilitar testes locais via front-end ou ferramentas externas.
