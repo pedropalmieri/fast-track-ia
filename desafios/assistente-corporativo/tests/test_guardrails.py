@@ -2,7 +2,9 @@ import unittest
 
 from src.guardrails import (
     MAX_PERGUNTA_CHARS,
+    classificar_intencao_conversacional,
     eh_pergunta_ajuda_escopo,
+    sugerir_proximas_perguntas,
     validar_pergunta_entrada,
     validar_resposta_saida,
 )
@@ -61,6 +63,24 @@ class TestGuardrails(unittest.TestCase):
         # Perguntas sobre regras específicas ou fora da base seguem para o RAG normalmente.
         self.assertFalse(eh_pergunta_ajuda_escopo("Você pode me ajudar com o limite de alimentação?"))
         self.assertFalse(eh_pergunta_ajuda_escopo("A empresa permite levar acompanhante?"))
+
+    def test_classifica_frustracao_agradecimento_despedida_e_sugestoes(self):
+        intencao_f, resp_f = classificar_intencao_conversacional("você não sabe de nada")
+        self.assertEqual(intencao_f, "frustracao")
+        self.assertIn("Desculpe", resp_f)
+
+        intencao_a, resp_a = classificar_intencao_conversacional("Muito obrigado, ajudou bastante!")
+        self.assertEqual(intencao_a, "agradecimento")
+        self.assertIn("Por nada", resp_a)
+
+        intencao_d, _ = classificar_intencao_conversacional("tchau")
+        self.assertEqual(intencao_d, "despedida")
+        self.assertEqual(sugerir_proximas_perguntas(intencao="despedida"), [])
+
+        # Sugestões contextuais após responder Chunk 006 (Alimentação)
+        sugs_006 = sugerir_proximas_perguntas(fontes=["006"])
+        self.assertEqual(len(sugs_006), 3)
+        self.assertTrue(any("hospedagem" in s.lower() for s in sugs_006))
 
 
 if __name__ == "__main__":

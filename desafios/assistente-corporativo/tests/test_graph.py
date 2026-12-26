@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from src.config import carregar_config
 from src.generation import RESPOSTA_SEM_CONTEXTO
-from src.guardrails import RESPOSTA_AJUDA_ESCOPO
+from src.guardrails import RESPOSTA_AJUDA_ESCOPO, RESPOSTA_FRUSTRACAO
 from src.graph import consultar_assistente, criar_grafo_rag
 from src.indexing import indexar_chunks
 from src.schemas import AvaliacaoChunk, ResultadoRerank
@@ -140,6 +140,15 @@ class TestLangGraphFlow(unittest.TestCase):
         estado = consultar_assistente("Sobre o que mais você pode me ajudar?", cfg)
         self.assertEqual(estado["resposta"], RESPOSTA_AJUDA_ESCOPO)
         self.assertEqual(estado["fontes"], [])
+        self.assertGreaterEqual(len(estado["sugestoes"]), 3)
+        self.assertFalse(estado["bloqueado_guardrail"])
+
+    def test_fluxo_frustracao_responde_com_empatia_e_sugestoes(self):
+        cfg = carregar_config(carregar_arquivo_env=False)
+        estado = consultar_assistente("você não sabe de nada", cfg)
+        self.assertEqual(estado["resposta"], RESPOSTA_FRUSTRACAO)
+        self.assertEqual(estado["fontes"], [])
+        self.assertGreaterEqual(len(estado["sugestoes"]), 3)
         self.assertFalse(estado["bloqueado_guardrail"])
 
 
