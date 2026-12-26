@@ -37,7 +37,7 @@ Montei o desafio em partes pequenas, criando e testando um módulo por vez antes
    - `main.py` permite indexar (`--index --reset`), fazer pergunta única (`--ask`), desligar o reranking (`--no-rerank`) ou conversar em modo chat.
    - `evaluate.py` roda automaticamente as 9 perguntas do enunciado e salva `evidencias_testes.md` e `evidencias_testes.json`.
 9. **Testes automatizados (`tests/`)**
-   - Criei 12 arquivos de teste com `unittest` (**62 testes** no total) cobrindo todos os módulos, guardrails, métricas de qualidade, banco SQLite, ChromaDB, utilitário de inspeção e todas as 12 rotas da API antes e depois de cada alteração.
+   - Criei 12 arquivos de teste com `unittest` (**59 testes** no total) cobrindo todos os módulos, guardrails, métricas de qualidade, banco SQLite, ChromaDB, utilitário de inspeção e todas as 12 rotas da API antes e depois de cada alteração.
 10. **Persistência de conversas em SQLite (`src/database.py`)**
     - Criei duas tabelas simples (`conversas` e `mensagens`) em `chat_history.db` para permitir múltiplos chats independentes por `conversation_id`.
 11. **API REST, front-end em React, logs, guardrails e qualidade (`api.py`, `frontend/`, `src/guardrails.py`, `src/quality.py`, `inspecionar_bancos.py`)**
@@ -169,11 +169,11 @@ python -m py_compile src/*.py main.py evaluate.py api.py inspecionar_bancos.py t
 ```
 Se não imprimir nada e retornar código `0`, a sintaxe está 100% válida.
 
-### Etapa B — Testes automatizados offline (`unittest` — 62 testes)
+### Etapa B — Testes automatizados offline (`unittest` — 59 testes)
 Testa toda a lógica de configuração, leitura de chunks, gravação/consulta/inspeção no ChromaDB (em pasta temporária), persistência de conversas no SQLite, guardrails, métricas de qualidade, reranking, geração sem contexto, fluxo do LangGraph, CLI, rotas da API e gerador de relatório — **sem consumir cota da API**:
 
 ```bash
-# Rodar todos os 62 testes (com verificação de avisos)
+# Rodar todos os 59 testes (com verificação de avisos)
 python -W default -m unittest discover -s tests -v
 
 # Ou rodar um módulo específico (exemplos)
@@ -182,7 +182,7 @@ python -m unittest tests/test_database.py -v
 python -m unittest tests/test_quality.py -v
 python -m unittest tests/test_api.py -v
 ```
-Resultado esperado: `Ran 62 tests ... OK`.
+Resultado esperado: `Ran 59 tests ... OK`.
 
 ### Etapa C — Testes manuais na CLI (`main.py`)
 Com o ChromaDB já indexado (Parte 4), teste diferentes cenários no terminal:
