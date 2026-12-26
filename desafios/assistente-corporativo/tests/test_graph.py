@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from src.config import carregar_config
 from src.generation import RESPOSTA_SEM_CONTEXTO
+from src.guardrails import RESPOSTA_AJUDA_ESCOPO
 from src.graph import consultar_assistente, criar_grafo_rag
 from src.indexing import indexar_chunks
 from src.schemas import AvaliacaoChunk, ResultadoRerank
@@ -133,6 +134,13 @@ class TestLangGraphFlow(unittest.TestCase):
             self.assertEqual(len(estado["chunks_selecionados"]), 2)
             self.assertIn("Resposta sem rerank.", estado["resposta"])
             self.assertIn("Fontes:", estado["resposta"])
+
+    def test_fluxo_pergunta_generica_de_ajuda_direciona_para_temas_da_base(self):
+        cfg = carregar_config(carregar_arquivo_env=False)
+        estado = consultar_assistente("Sobre o que mais você pode me ajudar?", cfg)
+        self.assertEqual(estado["resposta"], RESPOSTA_AJUDA_ESCOPO)
+        self.assertEqual(estado["fontes"], [])
+        self.assertFalse(estado["bloqueado_guardrail"])
 
 
 if __name__ == "__main__":

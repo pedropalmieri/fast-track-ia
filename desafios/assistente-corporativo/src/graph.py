@@ -3,7 +3,12 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from src.generation import gerar_resposta
-from src.guardrails import RESPOSTA_BLOQUEIO_GUARDRAIL, validar_pergunta_entrada
+from src.guardrails import (
+    RESPOSTA_AJUDA_ESCOPO,
+    RESPOSTA_BLOQUEIO_GUARDRAIL,
+    eh_pergunta_ajuda_escopo,
+    validar_pergunta_entrada,
+)
 from src.logging_config import obter_logger
 from src.retrieval import buscar_chunks, reordenar_chunks
 from src.schemas import Chunk
@@ -100,6 +105,19 @@ def consultar_assistente(pergunta, config, top_k=None, rerank_top_n=None, usar_r
             "resposta": RESPOSTA_BLOQUEIO_GUARDRAIL,
             "fontes": [],
             "bloqueado_guardrail": True,
+        }
+
+    if eh_pergunta_ajuda_escopo(pergunta_limpa):
+        logger.info("Pergunta genérica de ajuda/escopo -> retornando temas disponíveis na base.")
+        return {
+            "pergunta": pergunta_limpa,
+            "chunks_recuperados": [],
+            "chunks_rerankeados": [],
+            "chunks_selecionados": [],
+            "contexto": "",
+            "resposta": RESPOSTA_AJUDA_ESCOPO,
+            "fontes": [],
+            "bloqueado_guardrail": False,
         }
 
     app = criar_grafo_rag(config)

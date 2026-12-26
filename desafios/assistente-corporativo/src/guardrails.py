@@ -7,6 +7,61 @@ RESPOSTA_BLOQUEIO_GUARDRAIL = (
     "com base na documentação interna. Reformule sua pergunta sobre viagens, limites, prazos ou reembolsos."
 )
 
+RESPOSTA_AJUDA_ESCOPO = (
+    "Posso te ajudar com dúvidas sobre a **Política de Viagens Corporativas e Reembolsos**, "
+    "sempre com base nos 15 documentos internos disponíveis na base.\n\n"
+    "Principais assuntos que consigo responder:\n"
+    "- **Planejamento e aprovações:** objetivo da política, solicitação de viagens (antecedência mínima), aprovação, passagens aéreas e viagens emergenciais;\n"
+    "- **Limites e despesas:** hospedagem, alimentação, transporte terrestre (táxi, aplicativos e veículo particular) e despesas não reembolsáveis;\n"
+    "- **Prestação de contas e financeiro:** comprovação de despesas, prazos para prestação de contas, análise e pagamento de reembolsos, adiantamentos, devolução de valores não utilizados e responsabilidades do colaborador.\n\n"
+    "Que tal testar uma pergunta como: \"Qual é o limite diário de alimentação?\", "
+    "\"Qual o prazo para prestação de contas?\" ou \"Como funciona o adiantamento de viagem?\"?"
+)
+
+# Padrões para reconhecer perguntas genéricas sobre o escopo/capacidades do assistente.
+PADROES_AJUDA_ESCOPO = [
+    r"(sobre|com|em)\s+o\s+que\s+(mais\s+)?(voc[eê]|vc)\s+(pode|consegue|sabe)\s+(me\s+)?(ajudar|responder|falar|explicar)",
+    r"o\s+que\s+(mais\s+)?(voc[eê]|vc)\s+(faz|sabe|consegue|pode\s+(me\s+)?(ajudar|responder|fazer)|cobre)",
+    r"quais\s+(s[aã]o\s+os\s+)?(temas|assuntos|t[oó]picos|d[uú]vidas|regras)\b",
+    r"como\s+(voc[eê]|vc)\s+pode\s+me\s+ajudar",
+    r"^(oi|ol[aá]|bom\s+dia|boa\s+tarde|boa\s+noite|ajuda|menu|help)[!?.]*$",
+]
+
+# Se a pergunta já citar um assunto específico, segue para o RAG normalmente.
+TERMOS_ASSUNTO_ESPECIFICO = (
+    "alimenta",
+    "hospedag",
+    "passag",
+    "executi",
+    "adiantament",
+    "reembols",
+    "prestaç",
+    "prestac",
+    "emerg",
+    "transporte",
+    "táxi",
+    "taxi",
+    "uber",
+    "veículo",
+    "veiculo",
+    "carro",
+    "km",
+    "acompanhante",
+    "diária",
+    "diaria",
+    "devolu",
+    "prazo",
+    "multa",
+    "álcool",
+    "alcool",
+    "férias",
+    "ferias",
+    "comprovante",
+    "nota fiscal",
+    "diretoria",
+    "gestor",
+)
+
 # Padrões simples para barrar tentativas óbvias de prompt injection antes de chamar o LLM.
 PADROES_INJECTION = [
     r"ignore\s+(todas\s+as\s+|as\s+)?instru[çc][õo]es",
@@ -47,6 +102,21 @@ def validar_pergunta_entrada(pergunta):
             return False, limpa, "Tentativa de alteração de instruções do assistente (prompt injection)."
 
     return True, limpa, None
+
+
+def eh_pergunta_ajuda_escopo(pergunta):
+    """Detecta perguntas genéricas de ajuda/escopo (ex.: 'sobre o que você pode me ajudar?').
+
+    Retorna False se a pergunta já mencionar um assunto específico para não interceptar consultas do RAG.
+    """
+    texto_min = " ".join((pergunta or "").strip().lower().split())
+    if not texto_min or len(texto_min) > 140:
+        return False
+
+    if any(termo in texto_min for termo in TERMOS_ASSUNTO_ESPECIFICO):
+        return False
+
+    return any(re.search(padrao, texto_min) for padrao in PADROES_AJUDA_ESCOPO)
 
 
 def validar_resposta_saida(resposta, fontes, resposta_sem_contexto):

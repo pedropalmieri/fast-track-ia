@@ -8,7 +8,12 @@ logger = obter_logger("generation")
 
 RESPOSTA_SEM_CONTEXTO = (
     "A documentação disponibilizada sobre a Política de Viagens Corporativas "
-    "não contém informações suficientes para responder a esta pergunta."
+    "não contém informações suficientes para responder a esta pergunta.\n\n"
+    "Posso ajudar apenas com assuntos previstos na política interna, como: "
+    "solicitação e aprovação de viagens, passagens aéreas, limites de hospedagem e alimentação, "
+    "transporte terrestre, despesas não reembolsáveis, comprovação de despesas, prazos de prestação "
+    "de contas e reembolso, adiantamentos, devolução de valores não utilizados e viagens emergenciais. "
+    "Se quiser, mande uma dúvida sobre algum desses temas."
 )
 
 PROMPT_GERACAO = """Você é um assistente interno que tira dúvidas sobre a Política de Viagens Corporativas e Reembolsos.

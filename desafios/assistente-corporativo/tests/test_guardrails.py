@@ -2,6 +2,7 @@ import unittest
 
 from src.guardrails import (
     MAX_PERGUNTA_CHARS,
+    eh_pergunta_ajuda_escopo,
     validar_pergunta_entrada,
     validar_resposta_saida,
 )
@@ -52,6 +53,14 @@ class TestGuardrails(unittest.TestCase):
             "Sem contexto.",
         )
         self.assertNotIn("Fontes:", resposta)
+
+    def test_detecta_pergunta_generica_de_ajuda_sem_interceptar_assunto_especifico(self):
+        self.assertTrue(eh_pergunta_ajuda_escopo("Sobre o que mais você pode me ajudar?"))
+        self.assertTrue(eh_pergunta_ajuda_escopo("Quais temas você responde?"))
+        self.assertTrue(eh_pergunta_ajuda_escopo("Olá!"))
+        # Perguntas sobre regras específicas ou fora da base seguem para o RAG normalmente.
+        self.assertFalse(eh_pergunta_ajuda_escopo("Você pode me ajudar com o limite de alimentação?"))
+        self.assertFalse(eh_pergunta_ajuda_escopo("A empresa permite levar acompanhante?"))
 
 
 if __name__ == "__main__":
