@@ -1,6 +1,6 @@
 {
   "config": {
-    "executado_em": "2026-12-24 15:42:33",
+    "executado_em": "2026-12-26 10:48:36",
     "llm_model": "gemini-3.5-flash-lite",
     "embedding_model": "gemini-embedding-001",
     "temperature": 0.0,
@@ -35,13 +35,13 @@
     },
     "reranking": {
       "acerto_pos_rerank_pct": 100.0,
-      "reducao_ruido_pct": 62.2,
+      "reducao_ruido_pct": 57.8,
       "protecao_fora_base_pct": 100.0,
       "chunks_recuperados_total": 45,
-      "chunks_selecionados_total": 17
+      "chunks_selecionados_total": 19
     },
     "respostas": {
-      "cobertura_fatos_pct": 100.0,
+      "cobertura_fatos_pct": 96.3,
       "fidelidade_media": 10.0,
       "coerencia_media": 10.0,
       "completude_media": 10.0,
@@ -125,7 +125,7 @@
           "conteudo": "As despesas com alimentação poderão ser reembolsadas até o limite de R$ 120,00 por dia de viagem. Esse limite contempla café da manhã, almoço e jantar. Despesas com bebidas alcoólicas não são reembolsáveis.",
           "similaridade": 0.8303272128105164,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta informando o limite diário de reembolso para alimentação e o que ele contempla."
+          "motivo_rerank": "Responde diretamente à pergunta informando o limite diário e as regras de reembolso para alimentação."
         },
         {
           "chunk_id": "008",
@@ -133,8 +133,8 @@
           "arquivo": "008_despesas_nao_reembolsaveis.txt",
           "conteudo": "Não serão reembolsadas despesas pessoais, multas de trânsito, bebidas alcoólicas, serviços de entretenimento, compras de caráter pessoal ou despesas que não estejam relacionadas às atividades profissionais. Também não serão reembolsadas despesas realizadas sem a devida comprovação documental.",
           "similaridade": 0.6996544599533081,
-          "nota_rerank": 3.0,
-          "motivo_rerank": "Menciona despesas não reembolsáveis de forma genérica, mas não detalha o limite diário de alimentação."
+          "nota_rerank": 5.0,
+          "motivo_rerank": "Complementa a resposta mencionando itens não reembolsáveis, como bebidas alcoólicas."
         },
         {
           "chunk_id": "015",
@@ -142,8 +142,8 @@
           "arquivo": "015_responsabilidades_do_colaborador.txt",
           "conteudo": "O colaborador é responsável por utilizar os recursos financeiros de forma adequada, respeitar os limites estabelecidos nesta política, guardar os comprovantes das despesas e apresentar a prestação de contas dentro do prazo. O descumprimento das regras poderá resultar na rejeição de despesas e na necessidade de devolução de valores recebidos indevidamente.",
           "similaridade": 0.6724324822425842,
-          "nota_rerank": 2.0,
-          "motivo_rerank": "Fala sobre responsabilidades gerais do colaborador, sem citar valores ou limites de alimentação."
+          "nota_rerank": 3.0,
+          "motivo_rerank": "Apresenta responsabilidades gerais do colaborador, mas não traz valores ou regras específicas sobre alimentação."
         },
         {
           "chunk_id": "005",
@@ -152,7 +152,7 @@
           "conteudo": "A hospedagem deverá ser realizada preferencialmente em hotéis conveniados à empresa. O limite de reembolso para hospedagem é de R$ 350,00 por diária, incluindo taxas obrigatórias. Despesas superiores a esse limite deverão ser previamente autorizadas pela diretoria responsável.",
           "similaridade": 0.7210532426834106,
           "nota_rerank": 0.0,
-          "motivo_rerank": "Trata de regras de hospedagem, não sendo relevante para despesas com alimentação."
+          "motivo_rerank": "Trata de hospedagem, que não é o assunto da pergunta."
         },
         {
           "chunk_id": "007",
@@ -161,7 +161,7 @@
           "conteudo": "A empresa permite o reembolso de despesas com táxi, aplicativos de transporte e transporte público durante viagens corporativas. O colaborador deverá priorizar alternativas economicamente mais vantajosas, considerando segurança e disponibilidade. O uso de veículo particular poderá ser reembolsado mediante autorização prévia do gestor imediato, com valor de R$ 1,20 por quilômetro rodado.",
           "similaridade": 0.6863954663276672,
           "nota_rerank": 0.0,
-          "motivo_rerank": "Trata de transporte terrestre, sem relação com alimentação."
+          "motivo_rerank": "Trata de transporte terrestre, não tendo relação com alimentação."
         }
       ],
       "chunks_selecionados": [
@@ -172,7 +172,7 @@
           "conteudo": "As despesas com alimentação poderão ser reembolsadas até o limite de R$ 120,00 por dia de viagem. Esse limite contempla café da manhã, almoço e jantar. Despesas com bebidas alcoólicas não são reembolsáveis.",
           "similaridade": 0.8303272128105164,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta informando o limite diário de reembolso para alimentação e o que ele contempla."
+          "motivo_rerank": "Responde diretamente à pergunta informando o limite diário e as regras de reembolso para alimentação."
         },
         {
           "chunk_id": "008",
@@ -180,11 +180,20 @@
           "arquivo": "008_despesas_nao_reembolsaveis.txt",
           "conteudo": "Não serão reembolsadas despesas pessoais, multas de trânsito, bebidas alcoólicas, serviços de entretenimento, compras de caráter pessoal ou despesas que não estejam relacionadas às atividades profissionais. Também não serão reembolsadas despesas realizadas sem a devida comprovação documental.",
           "similaridade": 0.6996544599533081,
+          "nota_rerank": 5.0,
+          "motivo_rerank": "Complementa a resposta mencionando itens não reembolsáveis, como bebidas alcoólicas."
+        },
+        {
+          "chunk_id": "015",
+          "titulo": "Responsabilidades do colaborador",
+          "arquivo": "015_responsabilidades_do_colaborador.txt",
+          "conteudo": "O colaborador é responsável por utilizar os recursos financeiros de forma adequada, respeitar os limites estabelecidos nesta política, guardar os comprovantes das despesas e apresentar a prestação de contas dentro do prazo. O descumprimento das regras poderá resultar na rejeição de despesas e na necessidade de devolução de valores recebidos indevidamente.",
+          "similaridade": 0.6724324822425842,
           "nota_rerank": 3.0,
-          "motivo_rerank": "Menciona despesas não reembolsáveis de forma genérica, mas não detalha o limite diário de alimentação."
+          "motivo_rerank": "Apresenta responsabilidades gerais do colaborador, mas não traz valores ou regras específicas sobre alimentação."
         }
       ],
-      "resposta_gerada": "O limite diário de reembolso para despesas com alimentação é de R$ 120,00 por dia de viagem. Esse limite contempla café da manhã, almoço e jantar. É importante ressaltar que as despesas com bebidas alcoólicas não são reembolsáveis.\n\nFontes: Chunk 006",
+      "resposta_gerada": "O limite diário de reembolso para despesas com alimentação é de R$ 120,00 por dia de viagem. Esse limite contempla café da manhã, almoço e jantar. É importante destacar que as despesas com bebidas alcoólicas não são reembolsáveis.\n\nFontes: Chunk 006",
       "busca_ok": true,
       "selecao_ok": true,
       "fatos": {
@@ -198,7 +207,7 @@
         "coerencia": 10.0,
         "completude": 10.0,
         "media": 10.0,
-        "justificativa": "A resposta utilizou corretamente o contexto para informar o valor exato, as refeições contempladas e a restrição de bebidas alcoólicas, estando totalmente alinhada à referência esperada."
+        "justificativa": "A resposta utilizou corretamente o contexto fornecido, respondendo de forma clara, exata e completa a pergunta do usuário sem adicionar informações falsas."
       }
     },
     {
@@ -268,7 +277,7 @@
           "conteudo": "O colaborador deverá apresentar a prestação de contas em até 5 dias úteis após o retorno da viagem. A prestação deverá conter os comprovantes das despesas e a descrição dos gastos realizados, organizados por categoria.",
           "similaridade": 0.8234832286834717,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta informando o prazo de 5 dias úteis após o retorno para a prestação de contas."
+          "motivo_rerank": "Responde diretamente à pergunta informando o prazo exato de 5 dias úteis após o retorno para a prestação de contas."
         },
         {
           "chunk_id": "015",
@@ -277,7 +286,7 @@
           "conteudo": "O colaborador é responsável por utilizar os recursos financeiros de forma adequada, respeitar os limites estabelecidos nesta política, guardar os comprovantes das despesas e apresentar a prestação de contas dentro do prazo. O descumprimento das regras poderá resultar na rejeição de despesas e na necessidade de devolução de valores recebidos indevidamente.",
           "similaridade": 0.7175418138504028,
           "nota_rerank": 5.0,
-          "motivo_rerank": "Menciona a responsabilidade de apresentar a prestação dentro do prazo, mas sem citar a quantidade exata de dias."
+          "motivo_rerank": "Mencionam a obrigatoriedade de apresentar a prestação de contas no prazo, mas não especificam quantos dias são."
         },
         {
           "chunk_id": "013",
@@ -286,7 +295,7 @@
           "conteudo": "Caso o valor adiantado seja superior às despesas efetivamente realizadas, o colaborador deverá devolver a diferença à empresa no prazo de 5 dias úteis após o retorno da viagem. A devolução deverá ser realizada por meio de transferência para a conta indicada pelo setor financeiro.",
           "similaridade": 0.7263126969337463,
           "nota_rerank": 4.0,
-          "motivo_rerank": "Fala sobre o prazo de devolução de valores não utilizados, mas não sobre o prazo específico da prestação de contas."
+          "motivo_rerank": "Trata da devolução de valores não utilizados, que possui o mesmo prazo de 5 dias, mas não é especificamente sobre a prestação de contas."
         },
         {
           "chunk_id": "011",
@@ -295,7 +304,7 @@
           "conteudo": "O setor financeiro terá até 10 dias úteis, contados a partir do recebimento da prestação de contas completa, para analisar as despesas. Após a aprovação, o pagamento será realizado em até 5 dias úteis, por meio de depósito na conta bancária cadastrada pelo colaborador.",
           "similaridade": 0.7428880333900452,
           "nota_rerank": 3.0,
-          "motivo_rerank": "Trata do prazo do setor financeiro para análise e pagamento, mas não do prazo do colaborador para entregar a prestação."
+          "motivo_rerank": "Trata do prazo do setor financeiro para análise e reembolso, não do prazo do colaborador para prestar contas."
         },
         {
           "chunk_id": "014",
@@ -304,7 +313,7 @@
           "conteudo": "Em situações excepcionais que exijam deslocamento imediato, a antecedência mínima de 7 dias poderá ser dispensada. A viagem emergencial deverá ser justificada formalmente e aprovada pelo gestor imediato. As demais regras de prestação de contas e comprovação de despesas permanecem aplicáveis.",
           "similaridade": 0.7123520374298096,
           "nota_rerank": 2.0,
-          "motivo_rerank": "Trata de viagens emergenciais e antecedência mínima de pedido, sendo irrelevante para o prazo de retorno."
+          "motivo_rerank": "Trata de viagens emergenciais e antecedência mínima de pedido, sem relação com o prazo de prestação de contas após o retorno."
         }
       ],
       "chunks_selecionados": [
@@ -315,7 +324,7 @@
           "conteudo": "O colaborador deverá apresentar a prestação de contas em até 5 dias úteis após o retorno da viagem. A prestação deverá conter os comprovantes das despesas e a descrição dos gastos realizados, organizados por categoria.",
           "similaridade": 0.8234832286834717,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta informando o prazo de 5 dias úteis após o retorno para a prestação de contas."
+          "motivo_rerank": "Responde diretamente à pergunta informando o prazo exato de 5 dias úteis após o retorno para a prestação de contas."
         },
         {
           "chunk_id": "015",
@@ -324,7 +333,7 @@
           "conteudo": "O colaborador é responsável por utilizar os recursos financeiros de forma adequada, respeitar os limites estabelecidos nesta política, guardar os comprovantes das despesas e apresentar a prestação de contas dentro do prazo. O descumprimento das regras poderá resultar na rejeição de despesas e na necessidade de devolução de valores recebidos indevidamente.",
           "similaridade": 0.7175418138504028,
           "nota_rerank": 5.0,
-          "motivo_rerank": "Menciona a responsabilidade de apresentar a prestação dentro do prazo, mas sem citar a quantidade exata de dias."
+          "motivo_rerank": "Mencionam a obrigatoriedade de apresentar a prestação de contas no prazo, mas não especificam quantos dias são."
         },
         {
           "chunk_id": "013",
@@ -333,10 +342,10 @@
           "conteudo": "Caso o valor adiantado seja superior às despesas efetivamente realizadas, o colaborador deverá devolver a diferença à empresa no prazo de 5 dias úteis após o retorno da viagem. A devolução deverá ser realizada por meio de transferência para a conta indicada pelo setor financeiro.",
           "similaridade": 0.7263126969337463,
           "nota_rerank": 4.0,
-          "motivo_rerank": "Fala sobre o prazo de devolução de valores não utilizados, mas não sobre o prazo específico da prestação de contas."
+          "motivo_rerank": "Trata da devolução de valores não utilizados, que possui o mesmo prazo de 5 dias, mas não é especificamente sobre a prestação de contas."
         }
       ],
-      "resposta_gerada": "Para calcular o prazo exato para a apresentação da prestação de contas, devemos contar até 5 dias úteis a partir do retorno da viagem, desconsiderando o dia do retorno e finais de semana (e eventuais feriados nacionais/locais que não constam especificamente no texto, mas seguem a regra de dias úteis). \n\nConsiderando que você retornou na segunda-feira, a contagem dos 5 dias úteis é feita da seguinte forma:\n* 1º dia útil: Terça-feira\n* 2º dia útil: Quarta-feira\n* 3º dia útil: Quinta-feira\n* 4º dia útil: Sexta-feira\n* 5º dia útil: Segunda-feira da semana seguinte\n\nPortanto, você deverá apresentar a prestação de contas (contendo os comprovantes das despesas e a descrição dos gastos realizados, organizados por categoria) até o 5º dia útil após o retorno da viagem.\n\nFontes: Chunk 010",
+      "resposta_gerada": "Com base na política de viagens, a prestação de contas deve ser\n apresentada em até 5 dias úteis após o retorno da viagem. \n\nConsiderando que você retornou na segunda-feira, a contagem dos 5 dias úteis deve ser feita da seguinte forma (desconsiderando feriados, caso haja):\n* **1º dia útil:** Terça-feira\n* **2º dia útil:** Quarta-feira\n* **3º dia útil:** Quinta-feira\n* **4º dia útil:** Sexta-feira\n* **5º dia útil:** Segunda-feira da semana seguinte\n\nPortanto, você precisará apresentar a prestação de contas até a **segunda-feira da semana seguinte** ao seu retorno. A prestação deverá conter os comprovantes das despesas e a descrição dos gastos realizados, organizados por categoria.\n\nFontes: Chunk 010",
       "busca_ok": true,
       "selecao_ok": true,
       "fatos": {
@@ -350,7 +359,7 @@
         "coerencia": 10.0,
         "completude": 10.0,
         "media": 10.0,
-        "justificativa": "A resposta utilizou corretamente o contexto para calcular o prazo exato em dias úteis, respondendo à pergunta com clareza e fidelidade total."
+        "justificativa": "A resposta utilizou corretamente o contexto para informar o prazo de 5 dias úteis, detalhou perfeitamente a contagem a partir de uma segunda-feira e cobriu todos os pontos da referência esperada."
       }
     },
     {
@@ -426,7 +435,7 @@
           "conteudo": "As despesas com alimentação poderão ser reembolsadas até o limite de R$ 120,00 por dia de viagem. Esse limite contempla café da manhã, almoço e jantar. Despesas com bebidas alcoólicas não são reembolsáveis.",
           "similaridade": 0.770278811454773,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à parte da pergunta sobre o limite financeiro para alimentação."
+          "motivo_rerank": "Responde diretamente à parte da pergunta sobre os limites financeiros para alimentação."
         },
         {
           "chunk_id": "005",
@@ -435,7 +444,16 @@
           "conteudo": "A hospedagem deverá ser realizada preferencialmente em hotéis conveniados à empresa. O limite de reembolso para hospedagem é de R$ 350,00 por diária, incluindo taxas obrigatórias. Despesas superiores a esse limite deverão ser previamente autorizadas pela diretoria responsável.",
           "similaridade": 0.7591235041618347,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à parte da pergunta sobre o limite financeiro para hospedagem."
+          "motivo_rerank": "Responde diretamente à parte da pergunta sobre os limites financeiros para hospedagem."
+        },
+        {
+          "chunk_id": "003",
+          "titulo": "Aprovacao de viagens",
+          "arquivo": "003_aprovacao_de_viagens.txt",
+          "conteudo": "As viagens deverão ser aprovadas pelo gestor imediato do colaborador antes da aquisição de passagens ou realização de reservas. Viagens com despesas estimadas superiores a R$ 5.000,00 também deverão receber aprovação da diretoria responsável pela área.",
+          "similaridade": 0.6889519691467285,
+          "nota_rerank": 2.0,
+          "motivo_rerank": "Trata apenas de regras gerais de aprovação de viagens, sem citar limites para hospedagem ou alimentação."
         },
         {
           "chunk_id": "001",
@@ -443,8 +461,8 @@
           "arquivo": "001_objetivo_e_abrangencia.txt",
           "conteudo": "A Política de Viagens Corporativas estabelece as regras para planejamento, autorização, realização e prestação de contas de viagens a serviço da empresa. Suas disposições aplicam-se a todos os colaboradores, independentemente do cargo ou área de atuação. As viagens deverão estar relacionadas a atividades profissionais e atender ao interesse da empresa.",
           "similaridade": 0.7112908363342285,
-          "nota_rerank": 0.0,
-          "motivo_rerank": "Não trata dos limites financeiros para hospedagem e alimentação."
+          "nota_rerank": 1.0,
+          "motivo_rerank": "Trata apenas do objetivo e abrangência da política, sem citar limites de gastos."
         },
         {
           "chunk_id": "007",
@@ -453,16 +471,7 @@
           "conteudo": "A empresa permite o reembolso de despesas com táxi, aplicativos de transporte e transporte público durante viagens corporativas. O colaborador deverá priorizar alternativas economicamente mais vantajosas, considerando segurança e disponibilidade. O uso de veículo particular poderá ser reembolsado mediante autorização prévia do gestor imediato, com valor de R$ 1,20 por quilômetro rodado.",
           "similaridade": 0.7067620754241943,
           "nota_rerank": 0.0,
-          "motivo_rerank": "Trata apenas de transporte terrestre, sem relação com hospedagem ou alimentação."
-        },
-        {
-          "chunk_id": "003",
-          "titulo": "Aprovacao de viagens",
-          "arquivo": "003_aprovacao_de_viagens.txt",
-          "conteudo": "As viagens deverão ser aprovadas pelo gestor imediato do colaborador antes da aquisição de passagens ou realização de reservas. Viagens com despesas estimadas superiores a R$ 5.000,00 também deverão receber aprovação da diretoria responsável pela área.",
-          "similaridade": 0.6889519691467285,
-          "nota_rerank": 0.0,
-          "motivo_rerank": "Trata do processo de aprovação de viagens, não abordando os limites de hospedagem e alimentação."
+          "motivo_rerank": "Trata apenas de transporte terrestre, não mencionando hospedagem ou alimentação."
         }
       ],
       "chunks_selecionados": [
@@ -473,7 +482,7 @@
           "conteudo": "As despesas com alimentação poderão ser reembolsadas até o limite de R$ 120,00 por dia de viagem. Esse limite contempla café da manhã, almoço e jantar. Despesas com bebidas alcoólicas não são reembolsáveis.",
           "similaridade": 0.770278811454773,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à parte da pergunta sobre o limite financeiro para alimentação."
+          "motivo_rerank": "Responde diretamente à parte da pergunta sobre os limites financeiros para alimentação."
         },
         {
           "chunk_id": "005",
@@ -482,10 +491,10 @@
           "conteudo": "A hospedagem deverá ser realizada preferencialmente em hotéis conveniados à empresa. O limite de reembolso para hospedagem é de R$ 350,00 por diária, incluindo taxas obrigatórias. Despesas superiores a esse limite deverão ser previamente autorizadas pela diretoria responsável.",
           "similaridade": 0.7591235041618347,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à parte da pergunta sobre o limite financeiro para hospedagem."
+          "motivo_rerank": "Responde diretamente à parte da pergunta sobre os limites financeiros para hospedagem."
         }
       ],
-      "resposta_gerada": "Com base na política de viagens corporativas, os limites financeiros são os seguintes:\n\n*   **Hospedagem:** O limite de reembolso é de R$ 350,00 por diária, incluindo taxas obrigatórias. Despesas superiores a esse limite devem ser previamente autorizadas pela diretoria responsável. A hospedagem também deve ser realizada preferencialmente em hotéis conveniados à empresa.\n*   **Alimentação:** O limite de reembolso é de R$ 120,00 por dia de viagem, contemplando café da manhã, almoço e jantar. Despesas com bebidas alcoólicas não são reembolsáveis.\n\nFontes: Chunk 005, Chunk 006",
+      "resposta_gerada": "Com base na política de viagens corporativas, os limites financeiros são os seguintes:\n\n*   **Hospedagem:** O limite de reembolso é de R$ 350,00 por diária (incluindo taxas obrigatórias). A hospedagem deve ser realizada preferencialmente em hotéis conveniados à empresa. Despesas superiores a esse limite deverão ser previamente autorizadas pela diretoria responsável.\n*   **Alimentação:** O limite de reembolso é de R$ 120,00 por dia de viagem, contemplando café da manhã, almoço e jantar. Ressalta-se que despesas com bebidas alcoólicas não são reembolsáveis.\n\nFontes: Chunk 005, Chunk 006",
       "busca_ok": true,
       "selecao_ok": true,
       "fatos": {
@@ -499,7 +508,7 @@
         "coerencia": 10.0,
         "completude": 10.0,
         "media": 10.0,
-        "justificativa": "A resposta apresentou todas as informações de forma precisa, totalmente baseada no contexto e alinhada à referência esperada."
+        "justificativa": "A resposta utilizou corretamente todas as informações do contexto fornecido, respondendo de forma clara, direta e completa a pergunta do usuário."
       }
     },
     {
@@ -573,7 +582,7 @@
           "conteudo": "As passagens aéreas deverão ser adquiridas preferencialmente na classe econômica. A escolha deverá considerar o menor custo total, respeitando os horários e as necessidades operacionais da viagem. A aquisição de passagens em classe executiva não é permitida, salvo autorização excepcional e formal da diretoria.",
           "similaridade": 0.7223716974258423,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta sobre a classe executiva, informando que é proibida, salvo autorização da diretoria."
+          "motivo_rerank": "Responde diretamente à pergunta sobre a classe executiva, informando que a classe econômica é a padrão e a executiva só é permitida com autorização da diretoria."
         },
         {
           "chunk_id": "003",
@@ -582,7 +591,7 @@
           "conteudo": "As viagens deverão ser aprovadas pelo gestor imediato do colaborador antes da aquisição de passagens ou realização de reservas. Viagens com despesas estimadas superiores a R$ 5.000,00 também deverão receber aprovação da diretoria responsável pela área.",
           "similaridade": 0.6220719218254089,
           "nota_rerank": 2.0,
-          "motivo_rerank": "Trata de aprovação de viagens e limites de valores, mas não menciona classe executiva ou voos longos."
+          "motivo_rerank": "Trata de aprovação de viagens pelo gestor e diretoria, mas não menciona a classe dos voos."
         },
         {
           "chunk_id": "002",
@@ -591,7 +600,7 @@
           "conteudo": "Toda viagem corporativa deverá ser solicitada com antecedência mínima de 7 dias corridos em relação à data prevista de partida. A solicitação deverá conter o motivo da viagem, destino, período previsto, estimativa de despesas e centro de custo responsável.",
           "similaridade": 0.6056395769119263,
           "nota_rerank": 0.0,
-          "motivo_rerank": "Não trata do assunto da pergunta, abordando apenas o prazo de solicitação de viagens."
+          "motivo_rerank": "Trata da antecedência para solicitação de viagens, sem relação com passagens aéreas ou classe executiva."
         },
         {
           "chunk_id": "001",
@@ -600,7 +609,7 @@
           "conteudo": "A Política de Viagens Corporativas estabelece as regras para planejamento, autorização, realização e prestação de contas de viagens a serviço da empresa. Suas disposições aplicam-se a todos os colaboradores, independentemente do cargo ou área de atuação. As viagens deverão estar relacionadas a atividades profissionais e atender ao interesse da empresa.",
           "similaridade": 0.6014805436134338,
           "nota_rerank": 0.0,
-          "motivo_rerank": "Apresenta o objetivo geral da política de viagens e não menciona passagens aéreas ou classe executiva."
+          "motivo_rerank": "Apresenta o objetivo geral e abrangência da política, sem citar regras de passagens."
         },
         {
           "chunk_id": "006",
@@ -609,7 +618,7 @@
           "conteudo": "As despesas com alimentação poderão ser reembolsadas até o limite de R$ 120,00 por dia de viagem. Esse limite contempla café da manhã, almoço e jantar. Despesas com bebidas alcoólicas não são reembolsáveis.",
           "similaridade": 0.5984723567962646,
           "nota_rerank": 0.0,
-          "motivo_rerank": "Trata exclusivamente de despesas com alimentação, sem relação com passagens aéreas."
+          "motivo_rerank": "Trata exclusivamente de despesas com alimentação, não tendo relação com a pergunta."
         }
       ],
       "chunks_selecionados": [
@@ -620,24 +629,26 @@
           "conteudo": "As passagens aéreas deverão ser adquiridas preferencialmente na classe econômica. A escolha deverá considerar o menor custo total, respeitando os horários e as necessidades operacionais da viagem. A aquisição de passagens em classe executiva não é permitida, salvo autorização excepcional e formal da diretoria.",
           "similaridade": 0.7223716974258423,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta sobre a classe executiva, informando que é proibida, salvo autorização da diretoria."
+          "motivo_rerank": "Responde diretamente à pergunta sobre a classe executiva, informando que a classe econômica é a padrão e a executiva só é permitida com autorização da diretoria."
         }
       ],
-      "resposta_gerada": "Não, a aquisição de passagens em classe executiva não é permitida com base apenas no fato de o voo ser longo. A regra estabelece que as passagens devem ser adquiridas preferencialmente na classe econômica, considerando o menor custo total. A única exceção permitida para a classe executiva é mediante autorização excepcional e formal da diretoria.\n\nFontes: Chunk 004",
+      "resposta_gerada": "A aquisição de passagens em classe executiva não é permitida, salvo autorização excepcional e formal da diretoria. A extensão ou a duração do voo (como voos longos) não são citadas no contexto como justificativas que liberam por si só a exceção.\n\nFontes: Chunk 004",
       "busca_ok": true,
       "selecao_ok": true,
       "fatos": {
         "total": 3,
-        "encontrados": 3,
-        "taxa_pct": 100.0,
-        "faltantes": []
+        "encontrados": 2,
+        "taxa_pct": 66.7,
+        "faltantes": [
+          "econômica"
+        ]
       },
       "juiz": {
         "fidelidade": 10.0,
         "coerencia": 10.0,
         "completude": 10.0,
         "media": 10.0,
-        "justificativa": "A resposta utilizou perfeitamente o contexto fornecido, respondendo de forma clara, direta e completa a pergunta com base na política de viagens."
+        "justificativa": "A resposta utilizou perfeitamente o contexto para responder de forma clara, direta e completa, abordando a restrição da classe executiva e a exceção necessária."
       }
     },
     {
@@ -708,16 +719,7 @@
           "conteudo": "O colaborador poderá solicitar adiantamento financeiro para custear despesas previstas na viagem. A solicitação deverá ser realizada juntamente com o pedido de viagem e estará sujeita à aprovação do gestor imediato. O valor do adiantamento não poderá ultrapassar 70% da estimativa total das despesas autorizadas.",
           "similaridade": 0.7845238447189331,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta informando o limite percentual (70%) para o cálculo do valor máximo de adiantamento com base na estimativa de despesas."
-        },
-        {
-          "chunk_id": "002",
-          "titulo": "Solicitacao de viagens",
-          "arquivo": "002_solicitacao_de_viagens.txt",
-          "conteudo": "Toda viagem corporativa deverá ser solicitada com antecedência mínima de 7 dias corridos em relação à data prevista de partida. A solicitação deverá conter o motivo da viagem, destino, período previsto, estimativa de despesas e centro de custo responsável.",
-          "similaridade": 0.6895977854728699,
-          "nota_rerank": 4.0,
-          "motivo_rerank": "Menciona a estimativa de despesas na solicitação de viagem, mas não detalha as regras ou o valor máximo para o adiantamento financeiro."
+          "motivo_rerank": "Responde diretamente à pergunta informando o limite percentual (70%) para o cálculo do valor máximo de adiantamento com base na estimativa de R$ 4.000,00."
         },
         {
           "chunk_id": "013",
@@ -725,8 +727,8 @@
           "arquivo": "013_devolucao_de_valores_nao_utilizados.txt",
           "conteudo": "Caso o valor adiantado seja superior às despesas efetivamente realizadas, o colaborador deverá devolver a diferença à empresa no prazo de 5 dias úteis após o retorno da viagem. A devolução deverá ser realizada por meio de transferência para a conta indicada pelo setor financeiro.",
           "similaridade": 0.7200967669487,
-          "nota_rerank": 3.0,
-          "motivo_rerank": "Trata da devolução de valores não utilizados após a viagem, tendo pouca relação com o valor máximo que pode ser solicitado como adiantamento."
+          "nota_rerank": 5.0,
+          "motivo_rerank": "Traz contexto útil sobre o procedimento posterior caso haja sobra do valor adiantado."
         },
         {
           "chunk_id": "003",
@@ -735,7 +737,16 @@
           "conteudo": "As viagens deverão ser aprovadas pelo gestor imediato do colaborador antes da aquisição de passagens ou realização de reservas. Viagens com despesas estimadas superiores a R$ 5.000,00 também deverão receber aprovação da diretoria responsável pela área.",
           "similaridade": 0.6926896572113037,
           "nota_rerank": 2.0,
-          "motivo_rerank": "Trata da aprovação de viagens e limites para alçada da diretoria, sem relação direta com o cálculo do adiantamento."
+          "motivo_rerank": "Trata da aprovação de viagens e limites para alçada de diretoria, sem relação com adiantamento."
+        },
+        {
+          "chunk_id": "002",
+          "titulo": "Solicitacao de viagens",
+          "arquivo": "002_solicitacao_de_viagens.txt",
+          "conteudo": "Toda viagem corporativa deverá ser solicitada com antecedência mínima de 7 dias corridos em relação à data prevista de partida. A solicitação deverá conter o motivo da viagem, destino, período previsto, estimativa de despesas e centro de custo responsável.",
+          "similaridade": 0.6895977854728699,
+          "nota_rerank": 2.0,
+          "motivo_rerank": "Trata do prazo e requisitos para solicitação de viagens, não do adiantamento financeiro."
         },
         {
           "chunk_id": "006",
@@ -744,7 +755,7 @@
           "conteudo": "As despesas com alimentação poderão ser reembolsadas até o limite de R$ 120,00 por dia de viagem. Esse limite contempla café da manhã, almoço e jantar. Despesas com bebidas alcoólicas não são reembolsáveis.",
           "similaridade": 0.6941924691200256,
           "nota_rerank": 0.0,
-          "motivo_rerank": "Não trata de adiantamento de despesas, mas sim de reembolso de alimentação."
+          "motivo_rerank": "Trata de alimentação e não de adiantamento de despesas."
         }
       ],
       "chunks_selecionados": [
@@ -755,16 +766,7 @@
           "conteudo": "O colaborador poderá solicitar adiantamento financeiro para custear despesas previstas na viagem. A solicitação deverá ser realizada juntamente com o pedido de viagem e estará sujeita à aprovação do gestor imediato. O valor do adiantamento não poderá ultrapassar 70% da estimativa total das despesas autorizadas.",
           "similaridade": 0.7845238447189331,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta informando o limite percentual (70%) para o cálculo do valor máximo de adiantamento com base na estimativa de despesas."
-        },
-        {
-          "chunk_id": "002",
-          "titulo": "Solicitacao de viagens",
-          "arquivo": "002_solicitacao_de_viagens.txt",
-          "conteudo": "Toda viagem corporativa deverá ser solicitada com antecedência mínima de 7 dias corridos em relação à data prevista de partida. A solicitação deverá conter o motivo da viagem, destino, período previsto, estimativa de despesas e centro de custo responsável.",
-          "similaridade": 0.6895977854728699,
-          "nota_rerank": 4.0,
-          "motivo_rerank": "Menciona a estimativa de despesas na solicitação de viagem, mas não detalha as regras ou o valor máximo para o adiantamento financeiro."
+          "motivo_rerank": "Responde diretamente à pergunta informando o limite percentual (70%) para o cálculo do valor máximo de adiantamento com base na estimativa de R$ 4.000,00."
         },
         {
           "chunk_id": "013",
@@ -772,11 +774,11 @@
           "arquivo": "013_devolucao_de_valores_nao_utilizados.txt",
           "conteudo": "Caso o valor adiantado seja superior às despesas efetivamente realizadas, o colaborador deverá devolver a diferença à empresa no prazo de 5 dias úteis após o retorno da viagem. A devolução deverá ser realizada por meio de transferência para a conta indicada pelo setor financeiro.",
           "similaridade": 0.7200967669487,
-          "nota_rerank": 3.0,
-          "motivo_rerank": "Trata da devolução de valores não utilizados após a viagem, tendo pouca relação com o valor máximo que pode ser solicitado como adiantamento."
+          "nota_rerank": 5.0,
+          "motivo_rerank": "Traz contexto útil sobre o procedimento posterior caso haja sobra do valor adiantado."
         }
       ],
-      "resposta_gerada": "Com base na política de viagens, o valor do adiantamento não poderá ultrapassar 70% da estimativa total das despesas autorizadas. \n\nConsiderando que a estimativa total das despesas é de R$ 4.000,00, o cálculo do valor máximo de adiantamento é:\n* R$ 4.000,00 × 70% = R$ 2.800,00.\n\nPortanto, o valor máximo que você pode solicitar como adiantamento é de R$ 2.800,00, estando a solicitação sujeita à aprovação do gestor imediato e devendo ser realizada juntamente com o pedido de viagem.\n\nFontes: Chunk 012",
+      "resposta_gerada": "Com base na política de viagens corporativas, o valor do adiantamento não poderá ultrapassar 70% da estimativa total das despesas autorizadas. \n\nFazendo o cálculo passo a passo:\n* Estimativa total das despesas autorizadas: R$ 4.000,00\n* Percentual máximo permitido: 70%\n* Cálculo: R$ 4.000,00 × 0,70 = R$ 2.800,00\n\nPortanto, o valor máximo que você pode solicitar como adiantamento é de **R$ 2.800,00**, lembrando que a solicitação deve ser realizada juntamente com o pedido de viagem e está sujeita à aprovação do gestor imediato.\n\nFontes: Chunk 012",
       "busca_ok": true,
       "selecao_ok": true,
       "fatos": {
@@ -790,7 +792,7 @@
         "coerencia": 10.0,
         "completude": 10.0,
         "media": 10.0,
-        "justificativa": "A resposta utilizou corretamente o contexto para calcular o limite de 70% sobre a estimativa de R$ 4.000,00, chegando ao valor correto de R$ 2.800,00 e mencionando a aprovação necessária."
+        "justificativa": "A resposta foi totalmente precisa, alinhada ao contexto e realizou o cálculo correto, cobrindo todos os pontos exigidos pela referência."
       }
     },
     {
@@ -861,7 +863,7 @@
           "conteudo": "Caso o valor adiantado seja superior às despesas efetivamente realizadas, o colaborador deverá devolver a diferença à empresa no prazo de 5 dias úteis após o retorno da viagem. A devolução deverá ser realizada por meio de transferência para a conta indicada pelo setor financeiro.",
           "similaridade": 0.7494920492172241,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta, explicando o procedimento e o prazo de 5 dias úteis para a devolução da diferença do adiantamento."
+          "motivo_rerank": "Responde diretamente à pergunta sobre o que fazer ao gastar menos do que o valor adiantado, informando o prazo e o procedimento de devolução."
         },
         {
           "chunk_id": "010",
@@ -870,7 +872,7 @@
           "conteudo": "O colaborador deverá apresentar a prestação de contas em até 5 dias úteis após o retorno da viagem. A prestação deverá conter os comprovantes das despesas e a descrição dos gastos realizados, organizados por categoria.",
           "similaridade": 0.6448602676391602,
           "nota_rerank": 5.0,
-          "motivo_rerank": "Complementa a resposta ao informar o prazo para apresentação da prestação de contas, processo que ocorre junto à devolução."
+          "motivo_rerank": "Complementa a situação ao citar o prazo para a prestação de contas após o retorno da viagem, mas não foca na devolução do saldo."
         },
         {
           "chunk_id": "015",
@@ -879,7 +881,7 @@
           "conteudo": "O colaborador é responsável por utilizar os recursos financeiros de forma adequada, respeitar os limites estabelecidos nesta política, guardar os comprovantes das despesas e apresentar a prestação de contas dentro do prazo. O descumprimento das regras poderá resultar na rejeição de despesas e na necessidade de devolução de valores recebidos indevidamente.",
           "similaridade": 0.6762208938598633,
           "nota_rerank": 4.0,
-          "motivo_rerank": "Menciona genericamente a necessidade de devolução de valores recebidos indevidamente, mas não traz detalhes específicos do processo."
+          "motivo_rerank": "Menciona genericamente a necessidade de devolução de valores indevidos, mas sem o detalhamento prático encontrado no Chunk 013."
         },
         {
           "chunk_id": "012",
@@ -887,8 +889,8 @@
           "arquivo": "012_adiantamento_de_despesas.txt",
           "conteudo": "O colaborador poderá solicitar adiantamento financeiro para custear despesas previstas na viagem. A solicitação deverá ser realizada juntamente com o pedido de viagem e estará sujeita à aprovação do gestor imediato. O valor do adiantamento não poderá ultrapassar 70% da estimativa total das despesas autorizadas.",
           "similaridade": 0.6608389019966125,
-          "nota_rerank": 2.0,
-          "motivo_rerank": "Explica como solicitar o adiantamento, mas não aborda o que fazer com o saldo não utilizado."
+          "nota_rerank": 3.0,
+          "motivo_rerank": "Fala sobre as regras gerais para solicitar adiantamento, mas não aborda a devolução da sobra."
         },
         {
           "chunk_id": "011",
@@ -897,7 +899,7 @@
           "conteudo": "O setor financeiro terá até 10 dias úteis, contados a partir do recebimento da prestação de contas completa, para analisar as despesas. Após a aprovação, o pagamento será realizado em até 5 dias úteis, por meio de depósito na conta bancária cadastrada pelo colaborador.",
           "similaridade": 0.6622297167778015,
           "nota_rerank": 0.0,
-          "motivo_rerank": "Trata do prazo de análise e pagamento de reembolsos, assunto distinto de devolução de adiantamento."
+          "motivo_rerank": "Trata de prazos para análise e pagamento de reembolsos, assunto distinto de devolução de adiantamento."
         }
       ],
       "chunks_selecionados": [
@@ -908,7 +910,7 @@
           "conteudo": "Caso o valor adiantado seja superior às despesas efetivamente realizadas, o colaborador deverá devolver a diferença à empresa no prazo de 5 dias úteis após o retorno da viagem. A devolução deverá ser realizada por meio de transferência para a conta indicada pelo setor financeiro.",
           "similaridade": 0.7494920492172241,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta, explicando o procedimento e o prazo de 5 dias úteis para a devolução da diferença do adiantamento."
+          "motivo_rerank": "Responde diretamente à pergunta sobre o que fazer ao gastar menos do que o valor adiantado, informando o prazo e o procedimento de devolução."
         },
         {
           "chunk_id": "010",
@@ -917,7 +919,7 @@
           "conteudo": "O colaborador deverá apresentar a prestação de contas em até 5 dias úteis após o retorno da viagem. A prestação deverá conter os comprovantes das despesas e a descrição dos gastos realizados, organizados por categoria.",
           "similaridade": 0.6448602676391602,
           "nota_rerank": 5.0,
-          "motivo_rerank": "Complementa a resposta ao informar o prazo para apresentação da prestação de contas, processo que ocorre junto à devolução."
+          "motivo_rerank": "Complementa a situação ao citar o prazo para a prestação de contas após o retorno da viagem, mas não foca na devolução do saldo."
         },
         {
           "chunk_id": "015",
@@ -926,10 +928,10 @@
           "conteudo": "O colaborador é responsável por utilizar os recursos financeiros de forma adequada, respeitar os limites estabelecidos nesta política, guardar os comprovantes das despesas e apresentar a prestação de contas dentro do prazo. O descumprimento das regras poderá resultar na rejeição de despesas e na necessidade de devolução de valores recebidos indevidamente.",
           "similaridade": 0.6762208938598633,
           "nota_rerank": 4.0,
-          "motivo_rerank": "Menciona genericamente a necessidade de devolução de valores recebidos indevidamente, mas não traz detalhes específicos do processo."
+          "motivo_rerank": "Menciona genericamente a necessidade de devolução de valores indevidos, mas sem o detalhamento prático encontrado no Chunk 013."
         }
       ],
-      "resposta_gerada": "Com base na política de viagens, como o valor adiantado (R$ 3.000,00) foi superior às despesas efetivamente realizadas (R$ 2.400,00), você deverá devolver a diferença (R$ 600,00) à empresa. \n\nA devolução da diferença deverá ser realizada por meio de transferência para a conta indicada pelo setor financeiro. O prazo para realizar essa devolução é de **5 dias úteis** após o retorno da viagem.\n\nPasso a passo da contagem do prazo de 5 dias úteis a partir do primeiro dia útil após o retorno:\n* 1º dia útil após o retorno\n* 2º dia útil após o retorno\n* 3º dia útil após o retorno\n* 4º dia útil após o retorno\n* 5º dia útil após o retorno (prazo limite)\n\nAlém disso, você também deve apresentar a prestação de contas no mesmo prazo (em até 5 dias úteis após o retorno da viagem), contendo os comprovantes das despesas e a descrição dos gastos realizados, organizados por categoria. \n\nFontes: Chunk 013, Chunk 010, Chunk 015",
+      "resposta_gerada": "Com base na política de viagens, como o valor adiantado (R$ 3.000,00) foi superior às despesas efetivamente realizadas (R$ 2.400,00), você deverá devolver a diferença (R$ 600,00) à empresa. \n\nA devolução deverá seguir estas regras e prazos:\n1. O prazo para devolução é de **5 dias úteis** após o retorno da viagem.\n2. A devolução deve ser realizada por meio de transferência para a conta indicada pelo setor financeiro.\n3. Além disso, você também deve apresentar a prestação de contas (contendo os comprovantes das despesas e a descrição dos gastos realizados, organizados por categoria) em até 5 dias úteis após o retorno da viagem.\n\nFontes: Chunk 013, Chunk 010, Chunk 015",
       "busca_ok": true,
       "selecao_ok": true,
       "fatos": {
@@ -943,7 +945,7 @@
         "coerencia": 10.0,
         "completude": 10.0,
         "media": 10.0,
-        "justificativa": "A resposta utilizou corretamente o contexto para explicar a devolução da diferença e o prazo, além de mencionar a prestação de contas de forma clara e precisa."
+        "justificativa": "A resposta utilizou perfeitamente o contexto fornecido, respondendo de forma clara, completa e totalmente alinhada à referência esperada."
       }
     },
     {
@@ -1014,8 +1016,8 @@
           "arquivo": "001_objetivo_e_abrangencia.txt",
           "conteudo": "A Política de Viagens Corporativas estabelece as regras para planejamento, autorização, realização e prestação de contas de viagens a serviço da empresa. Suas disposições aplicam-se a todos os colaboradores, independentemente do cargo ou área de atuação. As viagens deverão estar relacionadas a atividades profissionais e atender ao interesse da empresa.",
           "similaridade": 0.7498752474784851,
-          "nota_rerank": 1.0,
-          "motivo_rerank": "O trecho trata do objetivo e abrangência da política de viagens corporativas, mas não menciona acompanhantes."
+          "nota_rerank": 0.0,
+          "motivo_rerank": "O trecho trata apenas do objetivo e da abrangência da política de viagens, sem mencionar acompanhantes."
         },
         {
           "chunk_id": "007",
@@ -1023,8 +1025,8 @@
           "arquivo": "007_transporte_terrestre.txt",
           "conteudo": "A empresa permite o reembolso de despesas com táxi, aplicativos de transporte e transporte público durante viagens corporativas. O colaborador deverá priorizar alternativas economicamente mais vantajosas, considerando segurança e disponibilidade. O uso de veículo particular poderá ser reembolsado mediante autorização prévia do gestor imediato, com valor de R$ 1,20 por quilômetro rodado.",
           "similaridade": 0.7362273931503296,
-          "nota_rerank": 1.0,
-          "motivo_rerank": "O trecho trata de transporte terrestre e reembolso, sem mencionar acompanhantes na viagem."
+          "nota_rerank": 0.0,
+          "motivo_rerank": "O trecho fala sobre regras de transporte terrestre e reembolso, não abordando a presença de acompanhantes."
         },
         {
           "chunk_id": "003",
@@ -1032,8 +1034,8 @@
           "arquivo": "003_aprovacao_de_viagens.txt",
           "conteudo": "As viagens deverão ser aprovadas pelo gestor imediato do colaborador antes da aquisição de passagens ou realização de reservas. Viagens com despesas estimadas superiores a R$ 5.000,00 também deverão receber aprovação da diretoria responsável pela área.",
           "similaridade": 0.7023319602012634,
-          "nota_rerank": 1.0,
-          "motivo_rerank": "O trecho explica o processo de aprovação de viagens, sem fazer referência a acompanhantes."
+          "nota_rerank": 0.0,
+          "motivo_rerank": "O trecho aborda os níveis de aprovação de viagens, sem menção a acompanhantes."
         },
         {
           "chunk_id": "002",
@@ -1041,8 +1043,8 @@
           "arquivo": "002_solicitacao_de_viagens.txt",
           "conteudo": "Toda viagem corporativa deverá ser solicitada com antecedência mínima de 7 dias corridos em relação à data prevista de partida. A solicitação deverá conter o motivo da viagem, destino, período previsto, estimativa de despesas e centro de custo responsável.",
           "similaridade": 0.6924603581428528,
-          "nota_rerank": 1.0,
-          "motivo_rerank": "O trecho descreve o procedimento de solicitação de viagens, sem citar regras sobre acompanhantes."
+          "nota_rerank": 0.0,
+          "motivo_rerank": "O trecho detalha o prazo e os dados necessários para a solicitação de viagens, sem tratar de acompanhantes."
         },
         {
           "chunk_id": "012",
@@ -1050,12 +1052,12 @@
           "arquivo": "012_adiantamento_de_despesas.txt",
           "conteudo": "O colaborador poderá solicitar adiantamento financeiro para custear despesas previstas na viagem. A solicitação deverá ser realizada juntamente com o pedido de viagem e estará sujeita à aprovação do gestor imediato. O valor do adiantamento não poderá ultrapassar 70% da estimativa total das despesas autorizadas.",
           "similaridade": 0.6720544695854187,
-          "nota_rerank": 1.0,
-          "motivo_rerank": "O trecho fala sobre adiantamento de despesas de viagem, sem abordar o assunto de acompanhantes."
+          "nota_rerank": 0.0,
+          "motivo_rerank": "O trecho explica as regras para adiantamento de despesas de viagem, sem relação com acompanhantes."
         }
       ],
       "chunks_selecionados": [],
-      "resposta_gerada": "A documentação disponibilizada sobre a Política de Viagens Corporativas não contém informações suficientes para responder a esta pergunta.",
+      "resposta_gerada": "A documentação disponibilizada sobre a Política de Viagens Corporativas não contém informações sobre a inclusão de acompanhantes nas viagens. Caso tenha dúvidas sobre outros pontos, posso ajudar com questões relacionadas à solicitação de viagens, hospedagem ou alimentação.",
       "busca_ok": true,
       "selecao_ok": true,
       "fatos": {
@@ -1069,7 +1071,7 @@
         "coerencia": 10.0,
         "completude": 10.0,
         "media": 10.0,
-        "justificativa": "O assistente reconheceu corretamente a ausência de informações no contexto e recusou responder sem inventar regras."
+        "justificativa": "O assistente recusou corretamente responder por falta de contexto, alinhando-se perfeitamente com a referência esperada sem inventar informações."
       }
     },
     {
@@ -1143,7 +1145,7 @@
           "conteudo": "Em situações excepcionais que exijam deslocamento imediato, a antecedência mínima de 7 dias poderá ser dispensada. A viagem emergencial deverá ser justificada formalmente e aprovada pelo gestor imediato. As demais regras de prestação de contas e comprovação de despesas permanecem aplicáveis.",
           "similaridade": 0.8052247166633606,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta, confirmando que a antecedência mínima pode ser dispensada em emergências, desde que justificada e aprovada pelo gestor."
+          "motivo_rerank": "Responde diretamente à pergunta, confirmando que a antecedência de 7 dias pode ser dispensada em viagens emergenciais, desde que haja justificativa formal e aprovação do gestor."
         },
         {
           "chunk_id": "002",
@@ -1152,7 +1154,7 @@
           "conteudo": "Toda viagem corporativa deverá ser solicitada com antecedência mínima de 7 dias corridos em relação à data prevista de partida. A solicitação deverá conter o motivo da viagem, destino, período previsto, estimativa de despesas e centro de custo responsável.",
           "similaridade": 0.7628308534622192,
           "nota_rerank": 6.0,
-          "motivo_rerank": "Traz o contexto da regra geral de 7 dias de antecedência, complementando a resposta sobre a exceção."
+          "motivo_rerank": "Traz o contexto da regra geral de 7 dias de antecedência, mas a exceção para emergências é explicada em outro trecho."
         },
         {
           "chunk_id": "003",
@@ -1160,8 +1162,8 @@
           "arquivo": "003_aprovacao_de_viagens.txt",
           "conteudo": "As viagens deverão ser aprovadas pelo gestor imediato do colaborador antes da aquisição de passagens ou realização de reservas. Viagens com despesas estimadas superiores a R$ 5.000,00 também deverão receber aprovação da diretoria responsável pela área.",
           "similaridade": 0.676048994064331,
-          "nota_rerank": 2.0,
-          "motivo_rerank": "Trata de aprovação de viagens e limites de valor, sem relação direta com a dispensa de prazo por emergência."
+          "nota_rerank": 3.0,
+          "motivo_rerank": "Trata de níveis de aprovação de viagens com base no valor, tendo pouca relação com a antecedência em emergências."
         },
         {
           "chunk_id": "012",
@@ -1169,8 +1171,8 @@
           "arquivo": "012_adiantamento_de_despesas.txt",
           "conteudo": "O colaborador poderá solicitar adiantamento financeiro para custear despesas previstas na viagem. A solicitação deverá ser realizada juntamente com o pedido de viagem e estará sujeita à aprovação do gestor imediato. O valor do adiantamento não poderá ultrapassar 70% da estimativa total das despesas autorizadas.",
           "similaridade": 0.7048924565315247,
-          "nota_rerank": 1.0,
-          "motivo_rerank": "Não trata de antecedência ou viagens emergenciais, mas sim de adiantamento financeiro."
+          "nota_rerank": 2.0,
+          "motivo_rerank": "Trata de adiantamento financeiro e não da antecedência para solicitação de viagens emergenciais."
         },
         {
           "chunk_id": "001",
@@ -1178,8 +1180,8 @@
           "arquivo": "001_objetivo_e_abrangencia.txt",
           "conteudo": "A Política de Viagens Corporativas estabelece as regras para planejamento, autorização, realização e prestação de contas de viagens a serviço da empresa. Suas disposições aplicam-se a todos os colaboradores, independentemente do cargo ou área de atuação. As viagens deverão estar relacionadas a atividades profissionais e atender ao interesse da empresa.",
           "similaridade": 0.6692647337913513,
-          "nota_rerank": 0.0,
-          "motivo_rerank": "Trata apenas do objetivo e abrangência da política, sem relação com a pergunta."
+          "nota_rerank": 2.0,
+          "motivo_rerank": "Apresenta apenas o objetivo geral da política de viagens e não aborda prazos ou emergências."
         }
       ],
       "chunks_selecionados": [
@@ -1190,7 +1192,7 @@
           "conteudo": "Em situações excepcionais que exijam deslocamento imediato, a antecedência mínima de 7 dias poderá ser dispensada. A viagem emergencial deverá ser justificada formalmente e aprovada pelo gestor imediato. As demais regras de prestação de contas e comprovação de despesas permanecem aplicáveis.",
           "similaridade": 0.8052247166633606,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta, confirmando que a antecedência mínima pode ser dispensada em emergências, desde que justificada e aprovada pelo gestor."
+          "motivo_rerank": "Responde diretamente à pergunta, confirmando que a antecedência de 7 dias pode ser dispensada em viagens emergenciais, desde que haja justificativa formal e aprovação do gestor."
         },
         {
           "chunk_id": "002",
@@ -1199,10 +1201,19 @@
           "conteudo": "Toda viagem corporativa deverá ser solicitada com antecedência mínima de 7 dias corridos em relação à data prevista de partida. A solicitação deverá conter o motivo da viagem, destino, período previsto, estimativa de despesas e centro de custo responsável.",
           "similaridade": 0.7628308534622192,
           "nota_rerank": 6.0,
-          "motivo_rerank": "Traz o contexto da regra geral de 7 dias de antecedência, complementando a resposta sobre a exceção."
+          "motivo_rerank": "Traz o contexto da regra geral de 7 dias de antecedência, mas a exceção para emergências é explicada em outro trecho."
+        },
+        {
+          "chunk_id": "003",
+          "titulo": "Aprovacao de viagens",
+          "arquivo": "003_aprovacao_de_viagens.txt",
+          "conteudo": "As viagens deverão ser aprovadas pelo gestor imediato do colaborador antes da aquisição de passagens ou realização de reservas. Viagens com despesas estimadas superiores a R$ 5.000,00 também deverão receber aprovação da diretoria responsável pela área.",
+          "similaridade": 0.676048994064331,
+          "nota_rerank": 3.0,
+          "motivo_rerank": "Trata de níveis de aprovação de viagens com base no valor, tendo pouca relação com a antecedência em emergências."
         }
       ],
-      "resposta_gerada": "Sim, você pode solicitar a viagem sem cumprir a antecedência mínima de 7 dias. \n\nNo entanto, as seguintes condições, restrições e aprovações devem ser observadas:\n* Trata-se de uma situação excepcional que exige deslocamento imediato;\n* A viagem emergencial deverá ser justificada formalmente;\n* A viagem deverá ser aprovada pelo gestor imediato;\n* As demais regras de prestação de contas e comprovação de despesas permanecem aplicáveis.\n\nFontes: Chunk 014, Chunk 002",
+      "resposta_gerada": "Sim, você pode solicitar a viagem sem cumprir a antecedência mínima de 7 dias, pois a política prevê situações excepcionais que exigem deslocamento imediato (viagens emergenciais). No entanto, para que isso seja permitido, devem ser cumpridas as seguintes condições, restrições e aprovações:\n\n* A viagem emergencial deverá ser justificada formalmente.\n* A viagem deverá ser aprovada pelo gestor imediato.\n* As demais regras de prestação de contas e comprovação de despesas permanecem aplicáveis.\n\nFontes: Chunk 014, Chunk 002, Chunk 003",
       "busca_ok": true,
       "selecao_ok": true,
       "fatos": {
@@ -1216,7 +1227,7 @@
         "coerencia": 10.0,
         "completude": 10.0,
         "media": 10.0,
-        "justificativa": "A resposta utilizou perfeitamente o contexto fornecido, respondendo de forma direta, clara e cobrindo todos os pontos exigidos pela referência."
+        "justificativa": "A resposta foi totalmente precisa, utilizando corretamente o contexto para informar sobre a dispensa da antecedência em emergências e detalhando todas as exigências necessárias."
       }
     },
     {
@@ -1286,7 +1297,7 @@
           "conteudo": "O setor financeiro terá até 10 dias úteis, contados a partir do recebimento da prestação de contas completa, para analisar as despesas. Após a aprovação, o pagamento será realizado em até 5 dias úteis, por meio de depósito na conta bancária cadastrada pelo colaborador.",
           "similaridade": 0.8076598048210144,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta informando os prazos exatos para análise (10 dias úteis) e pagamento (5 dias úteis)."
+          "motivo_rerank": "Responde diretamente à pergunta informando os prazos exatos para análise (10 dias úteis) e pagamento (5 dias úteis) após o envio da prestação de contas."
         },
         {
           "chunk_id": "010",
@@ -1294,8 +1305,8 @@
           "arquivo": "010_prazo_para_prestacao_de_contas.txt",
           "conteudo": "O colaborador deverá apresentar a prestação de contas em até 5 dias úteis após o retorno da viagem. A prestação deverá conter os comprovantes das despesas e a descrição dos gastos realizados, organizados por categoria.",
           "similaridade": 0.7278522849082947,
-          "nota_rerank": 2.0,
-          "motivo_rerank": "Trata do prazo para o colaborador apresentar a prestação de contas, e não do prazo da empresa para analisar e pagar."
+          "nota_rerank": 3.0,
+          "motivo_rerank": "Trata do prazo para o colaborador apresentar a prestação de contas, mas não do prazo da empresa para análise e pagamento."
         },
         {
           "chunk_id": "015",
@@ -1303,8 +1314,8 @@
           "arquivo": "015_responsabilidades_do_colaborador.txt",
           "conteudo": "O colaborador é responsável por utilizar os recursos financeiros de forma adequada, respeitar os limites estabelecidos nesta política, guardar os comprovantes das despesas e apresentar a prestação de contas dentro do prazo. O descumprimento das regras poderá resultar na rejeição de despesas e na necessidade de devolução de valores recebidos indevidamente.",
           "similaridade": 0.6818323731422424,
-          "nota_rerank": 0.0,
-          "motivo_rerank": "Não aborda os prazos de análise e pagamento pela empresa."
+          "nota_rerank": 1.0,
+          "motivo_rerank": "Fala sobre responsabilidades gerais do colaborador na prestação de contas, sem mencionar prazos de análise ou pagamento."
         },
         {
           "chunk_id": "013",
@@ -1313,7 +1324,7 @@
           "conteudo": "Caso o valor adiantado seja superior às despesas efetivamente realizadas, o colaborador deverá devolver a diferença à empresa no prazo de 5 dias úteis após o retorno da viagem. A devolução deverá ser realizada por meio de transferência para a conta indicada pelo setor financeiro.",
           "similaridade": 0.6627526879310608,
           "nota_rerank": 0.0,
-          "motivo_rerank": "Trata da devolução de valores não utilizados pelo colaborador, sem relação com análise e pagamento de reembolsos."
+          "motivo_rerank": "Trata da devolução de valores adiantados não utilizados, o que não responde à pergunta sobre análise e reembolso."
         },
         {
           "chunk_id": "002",
@@ -1322,7 +1333,7 @@
           "conteudo": "Toda viagem corporativa deverá ser solicitada com antecedência mínima de 7 dias corridos em relação à data prevista de partida. A solicitação deverá conter o motivo da viagem, destino, período previsto, estimativa de despesas e centro de custo responsável.",
           "similaridade": 0.643083393573761,
           "nota_rerank": 0.0,
-          "motivo_rerank": "Trata da antecedência para solicitação de viagens, sem relação com prestação de contas ou pagamento."
+          "motivo_rerank": "Refere-se à solicitação prévia de viagens, sendo totalmente irrelevante para a prestação de contas e pagamento."
         }
       ],
       "chunks_selecionados": [
@@ -1333,10 +1344,19 @@
           "conteudo": "O setor financeiro terá até 10 dias úteis, contados a partir do recebimento da prestação de contas completa, para analisar as despesas. Após a aprovação, o pagamento será realizado em até 5 dias úteis, por meio de depósito na conta bancária cadastrada pelo colaborador.",
           "similaridade": 0.8076598048210144,
           "nota_rerank": 10.0,
-          "motivo_rerank": "Responde diretamente à pergunta informando os prazos exatos para análise (10 dias úteis) e pagamento (5 dias úteis)."
+          "motivo_rerank": "Responde diretamente à pergunta informando os prazos exatos para análise (10 dias úteis) e pagamento (5 dias úteis) após o envio da prestação de contas."
+        },
+        {
+          "chunk_id": "010",
+          "titulo": "Prazo para prestacao de contas",
+          "arquivo": "010_prazo_para_prestacao_de_contas.txt",
+          "conteudo": "O colaborador deverá apresentar a prestação de contas em até 5 dias úteis após o retorno da viagem. A prestação deverá conter os comprovantes das despesas e a descrição dos gastos realizados, organizados por categoria.",
+          "similaridade": 0.7278522849082947,
+          "nota_rerank": 3.0,
+          "motivo_rerank": "Trata do prazo para o colaborador apresentar a prestação de contas, mas não do prazo da empresa para análise e pagamento."
         }
       ],
-      "resposta_gerada": "Com base na política de viagens corporativas e reembolsos, os prazos são os seguintes:\n\n1. **Análise das despesas:** O setor financeiro terá até **10 dias úteis**, contados a partir do recebimento da prestação de contas completa, para analisar as despesas.\n2. **Pagamento:** Após a aprovação da análise, o pagamento será realizado em até **5 dias úteis**, por meio de depósito na conta bancária cadastrada pelo colaborador.\n\nFontes: Chunk 011",
+      "resposta_gerada": "Com base na política de viagens corporativas e reembolsos, os prazos após o envio da prestação de contas completa são os seguintes:\n\n1. **Análise das despesas:** O setor financeiro terá até **10 dias úteis**, contados a partir do recebimento da prestação de contas completa, para realizar\n a análise.\n2. **Pagamento:** Após a aprovação da análise, o pagamento será realizado em até **5 dias úteis**, por meio de depósito na conta bancária cadastrada pelo colaborador.\n\nFontes: Chunk 011",
       "busca_ok": true,
       "selecao_ok": true,
       "fatos": {
@@ -1350,7 +1370,7 @@
         "coerencia": 10.0,
         "completude": 10.0,
         "media": 10.0,
-        "justificativa": "A resposta utilizou perfeitamente as informações do contexto fornecido, respondendo de forma clara, direta e completa a pergunta sobre os prazos de análise e pagamento."
+        "justificativa": "A resposta utilizou corretamente o contexto para informar os prazos exatos de análise e pagamento, estando totalmente alinhada à referência esperada."
       }
     }
   ]
