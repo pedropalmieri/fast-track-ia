@@ -3,12 +3,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from src.generation import gerar_resposta
-from src.guardrails import (
-    RESPOSTA_BLOQUEIO_GUARDRAIL,
-    classificar_intencao_conversacional,
-    sugerir_proximas_perguntas,
-    validar_pergunta_entrada,
-)
+from src.guardrails import RESPOSTA_BLOQUEIO_GUARDRAIL, validar_pergunta_entrada
 from src.logging_config import obter_logger
 from src.retrieval import buscar_chunks, reordenar_chunks
 from src.schemas import Chunk
@@ -29,7 +24,6 @@ class EstadoRAG(TypedDict, total=False):
     contexto: str
     resposta: str
     fontes: list[str]
-    sugestoes: list[str]
     bloqueado_guardrail: bool
 
 
@@ -105,23 +99,7 @@ def consultar_assistente(pergunta, config, top_k=None, rerank_top_n=None, usar_r
             "contexto": "",
             "resposta": RESPOSTA_BLOQUEIO_GUARDRAIL,
             "fontes": [],
-            "sugestoes": sugerir_proximas_perguntas(),
             "bloqueado_guardrail": True,
-        }
-
-    intencao, resposta_conv = classificar_intencao_conversacional(pergunta_limpa)
-    if intencao is not None:
-        logger.info("Intenção conversacional detectada (%s) -> resposta orientativa sem chamar LLM.", intencao)
-        return {
-            "pergunta": pergunta_limpa,
-            "chunks_recuperados": [],
-            "chunks_rerankeados": [],
-            "chunks_selecionados": [],
-            "contexto": "",
-            "resposta": resposta_conv,
-            "fontes": [],
-            "sugestoes": sugerir_proximas_perguntas(intencao=intencao),
-            "bloqueado_guardrail": False,
         }
 
     app = criar_grafo_rag(config)
@@ -131,6 +109,4 @@ def consultar_assistente(pergunta, config, top_k=None, rerank_top_n=None, usar_r
         "rerank_top_n": rerank_top_n if rerank_top_n is not None else config.rerank_top_n,
         "usar_rerank": usar_rerank if usar_rerank is not None else config.use_rerank,
     }
-    resultado = app.invoke(estado_inicial)
-    resultado["sugestoes"] = sugerir_proximas_perguntas(fontes=resultado.get("fontes", []))
-    return resultado
+    return app.invoke(estado_inicial)

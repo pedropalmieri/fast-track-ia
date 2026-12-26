@@ -103,11 +103,10 @@ function renderTextoFormatado(texto) {
   });
 }
 
-function Mensagem({ item, ehUltima, onSugestao, desabilitado }) {
+function Mensagem({ item }) {
   const ehUsuario = item.autor === "usuario";
   const fontes = item.fontes || [];
   const rerankeados = item.chunks_rerankeados || [];
-  const sugestoes = ehUltima && !ehUsuario ? item.sugestoes || [] : [];
 
   return h(
     "div",
@@ -129,7 +128,7 @@ function Mensagem({ item, ehUltima, onSugestao, desabilitado }) {
       item.bloqueado_guardrail &&
         h("div", { className: "guardrail-tag" }, "Guardrail de segurança ativado"),
       h("div", null, renderTextoFormatado(item.conteudo)),
-      (fontes.length > 0 || rerankeados.length > 0 || sugestoes.length > 0 || item.requestId) &&
+      (fontes.length > 0 || rerankeados.length > 0 || item.requestId) &&
         h(
           "div",
           { className: "msg-footer" },
@@ -209,29 +208,6 @@ function Mensagem({ item, ehUltima, onSugestao, desabilitado }) {
                       h("div", { className: "chunk-reason" }, c.motivo_rerank)
                   );
                 })
-              )
-            ),
-          sugestoes.length > 0 &&
-            h(
-              "div",
-              { className: "followup-box" },
-              h("span", { className: "followup-label" }, "Quer continuar por aqui?"),
-              h(
-                "div",
-                { className: "followup-chips" },
-                sugestoes.map((sug) =>
-                  h(
-                    "button",
-                    {
-                      key: sug,
-                      type: "button",
-                      className: "followup-chip",
-                      onClick: () => onSugestao && onSugestao(sug),
-                      disabled: desabilitado,
-                    },
-                    sug
-                  )
-                )
               )
             ),
           item.requestId &&
@@ -514,7 +490,6 @@ function App() {
           autor: "assistente",
           conteudo: dados.resposta,
           fontes: dados.fontes,
-          sugestoes: dados.sugestoes || [],
           bloqueado_guardrail: dados.bloqueado_guardrail,
           chunks_rerankeados: dados.chunks_rerankeados,
           requestId,
@@ -751,15 +726,7 @@ function App() {
                   )
                 )
               )
-            : mensagens.map((item, idx) =>
-                h(Mensagem, {
-                  key: item.id || idx,
-                  item,
-                  ehUltima: idx === mensagens.length - 1,
-                  onSugestao: enviarPergunta,
-                  desabilitado: carregando,
-                })
-              ),
+            : mensagens.map((item, idx) => h(Mensagem, { key: item.id || idx, item })),
 
           carregando &&
             h(

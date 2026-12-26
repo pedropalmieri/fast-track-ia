@@ -21,16 +21,37 @@ class TestGeneration(unittest.TestCase):
         self.assertIn("Chunk 006", contexto)
         self.assertIn("R$ 120,00", contexto)
 
-    def test_sem_chunks_retorna_ausencia_de_contexto_sem_chamar_llm(self):
+    def test_sem_chunks_gera_resposta_guiada_com_temas_indexados(self):
+        cfg = replace(carregar_config(carregar_arquivo_env=False), gemini_api_key="chave-fake")
+        llm_mock = MagicMock()
+        llm_mock.invoke.return_value = MagicMock(
+            content=(
+                "A documentação disponibilizada sobre a Política de Viagens Corporativas não contém "
+                "informações sobre acompanhantes. Posso ajudar com hospedagem ou alimentação."
+            )
+        )
+
+        with patch("src.generation.ChatGoogleGenerativeAI", return_value=llm_mock):
+            contexto, resposta, fontes = gerar_resposta("Posso levar acompanhante?", [], cfg)
+
+        self.assertEqual(contexto, "")
+        self.assertIn("não contém", resposta)
+        self.assertEqual(fontes, [])
+        llm_mock.invoke.assert_called_once()
+        # Garante que os temas reais indexados foram enviados ao prompt de redirecionamento.
+        mensagens = llm_mock.invoke.call_args[0][0]
+        self.assertIn("Alimentacao", mensagens[1].content)
+        self.assertIn("Hospedagem", mensagens[1].content)
+
+    def test_sem_chunks_usa_fallback_estatico_se_llm_falhar(self):
         cfg = replace(carregar_config(carregar_arquivo_env=False), gemini_api_key="chave-fake")
 
-        with patch("src.generation.ChatGoogleGenerativeAI") as llm_cls:
+        with patch("src.generation.ChatGoogleGenerativeAI", side_effect=RuntimeError("Falha de rede")):
             contexto, resposta, fontes = gerar_resposta("Posso levar acompanhante?", [], cfg)
 
         self.assertEqual(contexto, "")
         self.assertEqual(resposta, RESPOSTA_SEM_CONTEXTO)
         self.assertEqual(fontes, [])
-        llm_cls.assert_not_called()
 
     def test_gerar_resposta_com_chunks_retorna_texto_e_fontes(self):
         cfg = replace(carregar_config(carregar_arquivo_env=False), gemini_api_key="chave-fake")
