@@ -112,7 +112,7 @@ desafios/assistente-corporativo/
 │   ├── guardrails.py        # Guardrails de entrada (injection/tamanho) e saída (fontes/segredos)
 │   ├── quality.py           # Métricas de RAG (Recall@K, Top-1, fatos, Juiz LLM e scorecard)
 │   └── logging_config.py    # Logs estruturados no terminal e em logs/assistente.log
-├── tests/                   # 58 testes automatizados com unittest (ver tests/README.md)
+├── tests/                   # 60 testes automatizados com unittest (ver tests/README.md)
 ├── frontend/                # Interface web de chat em React com múltiplas conversas (ver frontend/README.md)
 │   ├── index.html           # Página principal do chat (React 18)
 │   ├── app.js               # Barra lateral, chat, painel de qualidade e Raio-X da busca vetorial
@@ -141,7 +141,7 @@ Para detalhes internos de cada parte do projeto, consulte também:
 - [APRESENTACAO.md](APRESENTACAO.md) — apresentação completa em slides (perfil, objetivo, stack, passo a passo, resultados e roteiro de demo)
 - [src/README.md](src/README.md) — documentação técnica dos módulos em `src/` (incluindo ChromaDB e SQLite)
 - [frontend/README.md](frontend/README.md) — documentação do front-end em React e sua integração com a API
-- [tests/README.md](tests/README.md) — guia dos 58 testes automatizados em `tests/`
+- [tests/README.md](tests/README.md) — guia dos 60 testes automatizados em `tests/`
 - [CONSULTANDO_BANCOS.md](CONSULTANDO_BANCOS.md) — como conectar e consultar SQLite e ChromaDB por ferramenta visual, terminal ou Python
 - [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md) — guia visual da busca vetorial, ranking, saúde do índice e evolução do RAG
 - [CONTRATO_API.md](CONTRATO_API.md) — contrato completo das 12 rotas REST para Swagger e Postman
@@ -201,7 +201,7 @@ cd desafios/assistente-corporativo
 
 | Comando | O que faz | Quando executar |
 |---|---|---|
-| `python -m unittest discover -s tests -v` | Roda os **58 testes automatizados** offline (usando mocks, sem gastar API) | Sempre que alterar algum código ou quiser validar a instalação antes de usar a API |
+| `python -m unittest discover -s tests -v` | Roda os **60 testes automatizados** offline (usando mocks, sem gastar API) | Sempre que alterar algum código ou quiser validar a instalação antes de usar a API |
 | `python inspecionar_bancos.py` | Mostra no terminal os 15 chunks + vetores no ChromaDB e as conversas/mensagens no SQLite | Quando quiser conferir rapidamente as inserções nos dois bancos locais |
 | `python main.py --index --reset` | Limpa a coleção anterior, gera embeddings dos 15 chunks e grava no `chroma_db/` | **Obrigatório na 1ª vez** (ou sempre que algum arquivo de `chunks/` ou o modelo de embedding mudar) |
 | `python main.py --ask "Sua pergunta" --top-k 5` | Executa uma única pergunta e mostra busca semântica, notas de reranking, fontes e resposta | Para testar dúvidas pontuais ou experimentar diferentes valores de `--top-k` e `--top-n` |
@@ -279,7 +279,7 @@ python evaluate.py
 
 ## 8. Resultados dos testes
 
-- **Testes automatizados (`unittest`):** **58/58 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `database`, `guardrails`, `quality`, `inspecionar_bancos`, `main`, `evaluate` e `api`.
+- **Testes automatizados (`unittest`):** **60/60 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `database`, `guardrails`, `quality`, `inspecionar_bancos`, `main`, `evaluate` e `api`.
 - **Avaliação oficial das 9 perguntas (`evaluate.py`):** status **`SAUDÁVEL`** com **Recall@5 = 100%**, **Top-1 = 100%**, **redução de ruído = 62,2%**, **cobertura de fatos = 100%** e **nota média do Juiz LLM = 10.0/10** (detalhes em [evidencias_testes.md](evidencias_testes.md) e [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md)):
   - Recuperação direta (perguntas 1, 4 e 9): encontrou os chunks exatos (`006`, `004`, `011`) com nota `10.0/10`.
   - Múltiplos chunks (pergunta 3): selecionou `Chunk 005` e `Chunk 006` juntos (`10.0/10` nos dois).
@@ -293,4 +293,4 @@ python evaluate.py
 
 Como desenvolvedor Sênior Full Stack evoluindo em Engenharia de Dados e estudando IA, aproveitei este desafio para construir e entender o ciclo completo de um sistema RAG na prática: ler os documentos sem alterar os 15 chunks originais, gerar e persistir embeddings no ChromaDB, consultar por similaridade de cosseno, filtrar ruído com reranking estruturado (RF04), controlar o prompt para evitar respostas inventadas (RF06/RF07) e conectar tudo em um grafo do LangGraph (RF03).
 
-Além dos requisitos obrigatórios, também implementei partes do desafio adicional e boas práticas de engenharia: avaliação de relevância dos trechos, avaliação de fidelidade/coerência/completude da resposta com Juiz LLM (`src/quality.py`), detecção de defasagem no índice vetorial, simulador visual de busca vetorial e ranking no React (`POST /debug/retrieval`), histórico de conversas em SQLite, logs com `X-Request-ID`, guardrails e **58 testes automatizados**. O resumo completo para apresentação está em [APRESENTACAO.md](APRESENTACAO.md).
+Além dos requisitos obrigatórios, também implementei partes do desafio adicional e boas práticas de engenharia: avaliação de relevância dos trechos, avaliação de fidelidade/coerência/completude da resposta com Juiz LLM (`src/quality.py`), detecção de defasagem no índice vetorial, simulador visual de busca vetorial e ranking no React (`POST /debug/retrieval`), histórico de conversas em SQLite, logs com `X-Request-ID`, guardrails, resposta orientativa para perguntas genéricas de escopo e **60 testes automatizados**. O resumo completo para apresentação está em [APRESENTACAO.md](APRESENTACAO.md).
