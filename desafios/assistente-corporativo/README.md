@@ -221,9 +221,10 @@ uvicorn api:app --reload
 ```
 
 Depois basta abrir:
-- **Chat web em React:** http://localhost:8000/
+- **Chat web em React (com painel "Qualidade e Busca Vetorial"):** http://localhost:8000/
 - **Documentação interativa (Swagger):** http://localhost:8000/docs
 - **Status do índice no ChromaDB:** http://localhost:8000/index/status
+- **Scorecard e histórico do RAG:** http://localhost:8000/evaluation/latest
 
 ### Logs e Guardrails implementados
 
@@ -255,6 +256,8 @@ Rotas disponíveis para testar no **Swagger (`/docs`)**, **Postman** ou `curl` (
     "usar_rerank": true
   }
   ```
+- `GET http://localhost:8000/evaluation/latest` — devolve o diagnóstico ao vivo do índice ChromaDB (`precisa_reindexar`), o último scorecard das 9 perguntas, o Raio-X de ranking e o histórico de evolução.
+- `POST http://localhost:8000/debug/retrieval` — simula apenas busca vetorial + reranking ao vivo (sem gerar texto nem gravar no SQLite) para validar similaridade, notas de corte e variação de posição.
 
 ### Exemplo rápido de uso completo
 
@@ -276,7 +279,7 @@ python evaluate.py
 
 ## 8. Resultados dos testes
 
-- **Testes automatizados (`unittest`):** **55/55 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `database`, `guardrails`, `quality`, `main`, `evaluate` e `api`.
+- **Testes automatizados (`unittest`):** **58/58 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `database`, `guardrails`, `quality`, `inspecionar_bancos`, `main`, `evaluate` e `api`.
 - **Avaliação oficial das 9 perguntas (`evaluate.py`):** status **`SAUDÁVEL`** com **Recall@5 = 100%**, **Top-1 = 100%**, **redução de ruído = 62,2%**, **cobertura de fatos = 100%** e **nota média do Juiz LLM = 10.0/10** (detalhes em [evidencias_testes.md](evidencias_testes.md) e [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md)):
   - Recuperação direta (perguntas 1, 4 e 9): encontrou os chunks exatos (`006`, `004`, `011`) com nota `10.0/10`.
   - Múltiplos chunks (pergunta 3): selecionou `Chunk 005` e `Chunk 006` juntos (`10.0/10` nos dois).
@@ -288,4 +291,6 @@ python evaluate.py
 
 ## 9. O que pratiquei neste desafio
 
-Neste desafio, coloquei em prática o ciclo inteiro de um sistema RAG: ler documentos sem alterar os chunks originais, gerar e persistir embeddings no ChromaDB, consultar por similaridade de cosseno, filtrar ruído com reranking, controlar o prompt para evitar respostas inventadas e conectar tudo em um grafo do LangGraph. Também criei testes unitários para cada módulo antes de rodar as chamadas reais na API.
+Como desenvolvedor Sênior Full Stack evoluindo em Engenharia de Dados e estudando IA, aproveitei este desafio para construir e entender o ciclo completo de um sistema RAG na prática: ler os documentos sem alterar os 15 chunks originais, gerar e persistir embeddings no ChromaDB, consultar por similaridade de cosseno, filtrar ruído com reranking estruturado (RF04), controlar o prompt para evitar respostas inventadas (RF06/RF07) e conectar tudo em um grafo do LangGraph (RF03).
+
+Além dos requisitos obrigatórios, também implementei partes do desafio adicional e boas práticas de engenharia: avaliação de relevância dos trechos, avaliação de fidelidade/coerência/completude da resposta com Juiz LLM (`src/quality.py`), detecção de defasagem no índice vetorial, simulador visual de busca vetorial e ranking no React (`POST /debug/retrieval`), histórico de conversas em SQLite, logs com `X-Request-ID`, guardrails e **58 testes automatizados**. O resumo completo para apresentação está em [APRESENTACAO.md](APRESENTACAO.md).

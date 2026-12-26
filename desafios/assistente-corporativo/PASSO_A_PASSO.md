@@ -40,8 +40,8 @@ Montei o desafio em partes pequenas, criando e testando um módulo por vez antes
    - Criei 12 arquivos de teste com `unittest` (**58 testes** no total) cobrindo todos os módulos, guardrails, métricas de qualidade, banco SQLite, ChromaDB, utilitário de inspeção e todas as 12 rotas da API antes e depois de cada alteração.
 10. **Persistência de conversas em SQLite (`src/database.py`)**
     - Criei duas tabelas simples (`conversas` e `mensagens`) em `chat_history.db` para permitir múltiplos chats independentes por `conversation_id`.
-11. **API REST e front-end em React (`api.py` e `frontend/`)**
-    - Criei uma API com FastAPI organizada por tags no Swagger (`/docs`): **Status** (`/health`), **Indexação** (`GET /index/status`, `POST /index`, `DELETE /index`), **Conversas** (`/conversations/*`) e **Consultas** (`/ask`), além do chat moderno em React servido em `GET /`.
+11. **API REST, front-end em React, logs, guardrails e qualidade (`api.py`, `frontend/`, `src/guardrails.py`, `src/quality.py`, `inspecionar_bancos.py`)**
+    - Criei uma API com FastAPI organizada em 5 seções no Swagger (`/docs`): **Status** (`/health`), **Indexação** (`GET /index/status`, `POST /index`, `DELETE /index`), **Conversas** (`/conversations/*`), **Consultas** (`/ask`) e **Qualidade e Testes** (`GET /evaluation/latest`, `POST /debug/retrieval`), além do chat moderno em React servido em `GET /` com o laboratório visual de busca vetorial.
 
 ---
 
@@ -165,7 +165,7 @@ Todos os comandos abaixo partem de `desafios/assistente-corporativo/` com a `.ve
 Confere rapidamente se não há nenhum erro de sintaxe em nenhum arquivo:
 
 ```bash
-python -m py_compile src/*.py main.py evaluate.py tests/*.py
+python -m py_compile src/*.py main.py evaluate.py api.py inspecionar_bancos.py tests/*.py
 ```
 Se não imprimir nada e retornar código `0`, a sintaxe está 100% válida.
 
@@ -235,15 +235,18 @@ Ao final, confira os arquivos gerados:
    ```bash
    uvicorn api:app --reload
    ```
-2. **Pelo Swagger (documentação interativa):** abra http://localhost:8000/docs. As rotas ficam agrupadas em **Status**, **Indexação**, **Conversas** e **Consultas**. Você pode testar a indexação inteira por lá:
-   - `GET /index/status` → vê os `15/15` chunks indexados (ou `0/15` se ainda não indexou);
+2. **Pelo Swagger (documentação interativa):** abra http://localhost:8000/docs. As 12 rotas REST ficam agrupadas em **Status**, **Indexação**, **Conversas**, **Consultas** e **Qualidade e Testes**. Você pode testar a indexação e a busca vetorial por lá:
+   - `GET /index/status` → vê os `15/15` chunks indexados e se o índice está sincronizado com `chunks/`;
    - `DELETE /index` → zera o ChromaDB para demonstração;
-   - `POST /index` com `{"reset": true}` → reindexa os 15 chunks sem usar o terminal.
+   - `POST /index` com `{"reset": true}` → reindexa os 15 chunks sem usar o terminal;
+   - `POST /debug/retrieval` → simula apenas busca vetorial + reranking para validar similaridade e corte;
+   - `GET /evaluation/latest` → devolve o scorecard das 9 perguntas e o histórico de evolução.
 3. **Pelo navegador (front-end em React):** abra http://localhost:8000/.
    - Clique em **"+ Nova conversa"** na barra lateral para abrir chats separados;
    - Use os 4 cards de exemplo ou digite sua dúvida, ajuste `Top-K` e o checkbox de reranking;
    - Clique no selo `ID: ...` no cabeçalho para copiar o `conversation_id` e consultar o mesmo histórico no Swagger/Postman (`GET /conversations/{conversation_id}`);
-   - Abra **"Ver rastreio do RAG"** abaixo de qualquer resposta para ver similaridade e nota de reranking de cada chunk.
+   - Abra **"Ver rastreio do RAG"** abaixo de qualquer resposta para ver as barras de similaridade e nota de reranking de cada chunk;
+   - Clique em **"Qualidade e Busca Vetorial"** na barra lateral para ver o scorecard geral e testar perguntas ao vivo na aba **Raio-X da Busca Vetorial & Ranking**.
 4. **Pelo Postman ou `curl`** (contrato completo em [CONTRATO_API.md](CONTRATO_API.md)):
    ```bash
    # 1) Conferir status geral e do índice
@@ -264,10 +267,11 @@ Ao final, confira os arquivos gerados:
    curl http://localhost:8000/conversations
    curl http://localhost:8000/conversations/SEU_CONVERSATION_ID
    ```
-5. **Inspecionar diretamente o banco SQLite de conversas (`chat_history.db`):**
+5. **Inspecionar diretamente os bancos ChromaDB e SQLite (`inspecionar_bancos.py` e DBeaver):**
    ```bash
-   python -c "from src.config import carregar_config; from src.database import listar_conversas; print(listar_conversas(carregar_config().chat_db_path))"
+   python inspecionar_bancos.py
    ```
+   Para conectar via DBeaver, DB Browser for SQLite, VS Code ou `sqlite3` no terminal com queries prontas, consulte [CONSULTANDO_BANCOS.md](CONSULTANDO_BANCOS.md).
 
 ---
 

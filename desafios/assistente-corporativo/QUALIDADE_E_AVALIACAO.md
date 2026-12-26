@@ -75,7 +75,7 @@ Na busca vetorial, todos os 5 chunks vieram muito colados (`68,9%` a `77,0%`). O
 ---
 
 ### Caso C — Inversão de ranking (P6): resgatando chunk que estava em #5
-**Pergunta:** *"Se eu receber um adiantamento de `R$ 3.000,00` e gastar apenas `R$ 2.200,00`, o que devo fazer com o valor restante?"*
+**Pergunta:** *"Se eu receber um adiantamento de `R$ 3.000,00` e gastar apenas `R$ 2.400,00`, o que devo fazer?"*
 
 Aqui fica evidente o valor do reranking para respostas completas: o **Chunk 010 (Prestação de contas)** estava em **último lugar (`#5 · 64,5%`)** no ChromaDB, mas subiu **3 posições (`#5 -> #2`)** porque traz o prazo de 5 dias úteis complementar ao Chunk 013:
 
