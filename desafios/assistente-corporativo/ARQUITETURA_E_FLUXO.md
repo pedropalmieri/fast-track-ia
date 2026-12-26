@@ -87,7 +87,7 @@ flowchart TD
         B2["Nó 2 - rerank (src/retrieval.py): Gemini dá nota 0 a 10 com Pydantic e filtra >= 3.0"]
         B3{"Passou algum chunk no filtro?"}
         B4["Nó 3 - generate (src/generation.py): monta contexto + PROMPT_GERACAO no Gemini"]
-        B5["Fallback RF07: devolve RESPOSTA_SEM_CONTEXTO (sem chamar LLM)"]
+        B5["Fallback RF07: resposta guiada fora de escopo com os temas reais indexados"]
         B6["Retorno: resposta fundamentada + fontes + notas de reranking"]
 
         B1 --> B2 --> B3
@@ -139,7 +139,9 @@ sequenceDiagram
 
     Note over Grafo: Nó 3: generate (RF05, RF06, RF07)
     alt 0 chunks selecionados (fora da base)
-        Grafo-->>API: RESPOSTA_SEM_CONTEXTO (sem chamar LLM)
+        Grafo->>LLM: PROMPT_FORA_DO_ESCOPO + títulos reais indexados + mensagem
+        LLM-->>Grafo: Resposta natural guiada (ou RESPOSTA_SEM_CONTEXTO em erro)
+        Grafo-->>API: Resposta RF07 sem fontes
     else Chunks relevantes selecionados
         Grafo->>LLM: PROMPT_GERACAO + contexto com IDs + pergunta
         LLM-->>Grafo: Resposta fundamentada + Fontes
@@ -161,7 +163,7 @@ sequenceDiagram
 3. **Armazenamento vetorial (`ChromaDB`):** salva vetores, textos originais e metadados em `chroma_db/` com distância de cosseno e `upsert` pelo `chunk_id` (evitando duplicatas). Pode ser inspecionado por `GET /index/status` e limpo por `DELETE /index`.
 4. **Busca semântica `Top-K` (`src/retrieval.py` → `buscar_chunks`):** busca os `K` trechos mais próximos da pergunta e converte distância de cosseno em similaridade (`1 - distância`).
 5. **Reranking e corte de ruído (`src/retrieval.py` → `reordenar_chunks`):** o `gemini-3.5-flash-lite` avalia cada candidato de `0` a `10` com validação Pydantic, reordena pela maior nota, descarta o que fica abaixo de `RERANK_MIN_SCORE` (`3.0`) e mantém no máximo `RERANK_TOP_N` (`3`).
-6. **Geração fundamentada (`src/generation.py` → `gerar_resposta`):** se nenhum chunk passar no filtro, devolve `RESPOSTA_SEM_CONTEXTO` sem chamar o LLM (**RF07**). Havendo chunks, monta o contexto identificado por ID e instrui o modelo a responder só pelo texto, incluindo restrições, aprovações, cálculos passo a passo e fontes.
+6. **Geração fundamentada (`src/generation.py` → `gerar_resposta`):** se nenhum chunk passar no filtro, aciona `gerar_resposta_fora_escopo()` (**RF07**) usando apenas os títulos reais indexados no ChromaDB para avisar que o assunto não consta na política e direcionar o usuário de forma natural (mantendo `RESPOSTA_SEM_CONTEXTO` como fallback estático em caso de erro). Havendo chunks, monta o contexto identificado por ID e instrui o modelo a responder só pelo texto, incluindo restrições, aprovações, cálculos passo a passo e fontes.
 7. **Orquestração (`src/graph.py`):** o LangGraph (`StateGraph`) conecta `START -> retrieve -> rerank -> generate -> END` compartilhando o estado `EstadoRAG`.
 8. **Persistência das conversas (`src/database.py`):** ao usar as rotas `/conversations` (via front-end React, Swagger ou Postman), cada chat ganha um `conversation_id` único no SQLite (`chat_history.db`), mantendo histórico independente por conversa.
 9. **Interfaces, laboratório visual, inspeção de bancos e testes (`api.py`, `frontend/`, `main.py`, `evaluate.py`, `inspecionar_bancos.py`, `tests/`):** o mesmo núcleo RAG alimenta o chat React (`/`), o painel visual de **Qualidade e Raio-X da Busca Vetorial** (`GET /evaluation/latest` e `POST /debug/retrieval`), a API REST (`/docs`, `/index/*`, `/conversations/*`, `/ask`), a CLI (`main.py`), o inspetor de bancos (`inspecionar_bancos.py`), a bateria das 9 perguntas (`evaluate.py`) e os **59 testes** automatizados (`unittest`). Veja o guia visual de busca vetorial em [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md) e como conectar nos bancos em [CONSULTANDO_BANCOS.md](CONSULTANDO_BANCOS.md).

@@ -117,9 +117,9 @@ Todos os resultados abaixo foram medidos ao vivo contra o Gemini + ChromaDB ([ev
 | **Índice ChromaDB** | `15/15` chunks sincronizados (`3072` dimensões) |
 | **Recall@5 (Busca Semântica)** | `100.0%` (`9/9` perguntas) |
 | **Top-1 Hit Rate** | `100.0%` (`8/8` perguntas da política) |
-| **Redução de ruído (Reranker RF04)** | `62.2%` (`45` candidatos reduzidos para `17` úteis) |
+| **Redução de ruído (Reranker RF04)** | `57.8%` (`45` candidatos reduzidos para `19` úteis) |
 | **Proteção fora da base (RF07)** | `100.0%` |
-| **Cobertura de fatos esperados** | `100.0%` (valores, prazos e restrições conferidos) |
+| **Cobertura de fatos esperados** | `96.3%` (valores, prazos e restrições conferidos) |
 | **Juiz LLM (Fidelidade / Coerência / Completude)** | `10.0 / 10` |
 | **Testes unitários automatizados (`unittest`)** | `59/59` passando sem warnings |
 

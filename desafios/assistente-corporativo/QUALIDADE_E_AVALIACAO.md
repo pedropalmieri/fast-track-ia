@@ -103,7 +103,7 @@ xychart-beta
     line [10.0, 10.0, 10.0, 10.0, 10.0]
 ```
 
-Resultado: **`0` chunks aprovados → 100% de redução de ruído → Fallback `RF07` disparado automaticamente sem chamar o gerador.**
+Resultado: **`0` chunks aprovados → 100% de redução de ruído → Fallback `RF07` acionado com resposta guiada usando apenas os temas reais indexados (sem inventar regras e sem citar fontes).**
 
 ---
 
@@ -182,7 +182,7 @@ flowchart TD
 | **Índice Vetorial** | `sincronizado` / `precisa_reindexar` | Os 15 chunks do ChromaDB batem 100% com os arquivos em disco? | `15/15` sincronizado |
 | **Busca Semântica** | **Recall@5** | Os chunks esperados apareceram entre os `Top-5` recuperados? | `100.0%` (`9/9`) |
 | **Busca Semântica** | **Top-1 Hit Rate** | O chunk certo já veio em **1º lugar** direto do ChromaDB? | `100.0%` (`8/8`) |
-| **Reranking (RF04)** | **Redução de ruído** | Qual `%` de trechos irrelevantes foi eliminada antes de gerar? | `62.2%` (`45 -> 17`) |
+| **Reranking (RF04)** | **Redução de ruído** | Qual `%` de trechos irrelevantes foi eliminada antes de gerar? | `57.8%` (`45 -> 19`) |
 | **Segurança (RF07)** | **Proteção fora da base** | Perguntas sem respaldo foram recusadas sem inventar regra? | `100.0%` |
-| **Respostas (Objetivo)** | **Cobertura de fatos** | Checklist de valores (`R$ 120,00`, `R$ 350,00`, `R$ 2.800,00`, `R$ 600,00`), prazos e restrições | `100.0%` |
+| **Respostas (Objetivo)** | **Cobertura de fatos** | Checklist de valores (`R$ 120,00`, `R$ 350,00`, `R$ 2.800,00`, `R$ 600,00`), prazos e restrições | `96.3%` |
 | **Respostas (Juiz LLM)** | **Fidelidade / Coerência / Completude** | Nota `0–10` com saída estruturada (Pydantic) checando alucinação e clareza | `10.0 / 10` |

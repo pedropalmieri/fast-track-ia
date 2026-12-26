@@ -29,7 +29,7 @@ Montei o desafio em partes pequenas, criando e testando um módulo por vez antes
 5. **Reranking de relevância — RF04 (`src/retrieval.py`)**
    - Envia os `Top-K` candidatos para `gemini-3.5-flash-lite` com saída estruturada (`ResultadoRerank`), ordena pela nota (`0` a `10`) e descarta tudo que ficar abaixo de `RERANK_MIN_SCORE` (`3.0`), limitando a `RERANK_TOP_N` (`3`).
 6. **Geração fundamentada — RF05, RF06 e RF07 (`src/generation.py`)**
-   - Se nenhum chunk passar no filtro do reranking, devolve a mensagem padrão de ausência de contexto sem nem chamar o LLM.
+   - Se nenhum chunk passar no filtro do reranking, aciona `gerar_resposta_fora_escopo()` com a lista real dos temas indexados no ChromaDB para responder de forma natural sem inventar regras (com fallback estático `RESPOSTA_SEM_CONTEXTO` em caso de falha de rede).
    - Se houver chunks válidos, monta o contexto com os IDs (`[Chunk 006 - Alimentacao]`) e pede ao Gemini para responder somente com o texto recebido, incluindo restrições, aprovações, cálculos simples e as fontes ao final.
 7. **Orquestração no LangGraph — RF03 (`src/graph.py`)**
    - Conecta os 3 nós no `StateGraph(EstadoRAG)` na ordem `START -> retrieve -> rerank -> generate -> END`.

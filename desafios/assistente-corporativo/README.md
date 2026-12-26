@@ -80,7 +80,7 @@ flowchart LR
    - Reordena pela maior nota, descarta o que ficou abaixo de `RERANK_MIN_SCORE` (padrão `3.0`) e mantém no máximo `RERANK_TOP_N` (padrão `3`) chunks.
    - Se a opção `--no-rerank` for usada, este nó apenas pega os `Top-N` primeiros da busca semântica para permitir comparação.
 4. **Nó `generate` (`src/generation.py`):**
-   - Se a lista de chunks selecionados estiver vazia (caso típico de pergunta fora da base, como a pergunta 7 sobre acompanhante), retorna `RESPOSTA_SEM_CONTEXTO` direto, sem nem gastar chamada no LLM.
+   - Se a lista de chunks selecionados estiver vazia (caso típico de pergunta fora da base, como a pergunta 7 sobre acompanhante, ou de mensagens livres fora do tema), aciona `gerar_resposta_fora_escopo()` usando apenas os títulos reais indexados no ChromaDB para avisar que a documentação não traz aquela informação (**RF07**) e direcionar o usuário de forma natural para os temas disponíveis (com fallback estático `RESPOSTA_SEM_CONTEXTO` em caso de falha).
    - Se houver chunks válidos, monta o contexto com os IDs e envia ao `gemini-3.5-flash-lite` com `PROMPT_GERACAO`, orientando a responder apenas pelo texto recuperado e citar as fontes ao final.
 
 ---
@@ -280,7 +280,7 @@ python evaluate.py
 ## 8. Resultados dos testes
 
 - **Testes automatizados (`unittest`):** **59/59 passando** cobrindo `config`, `schemas`, `indexing`, `retrieval`, `generation`, `graph`, `database`, `guardrails`, `quality`, `inspecionar_bancos`, `main`, `evaluate` e `api`.
-- **Avaliação oficial das 9 perguntas (`evaluate.py`):** status **`SAUDÁVEL`** com **Recall@5 = 100%**, **Top-1 = 100%**, **redução de ruído = 62,2%**, **cobertura de fatos = 100%** e **nota média do Juiz LLM = 10.0/10** (detalhes em [evidencias_testes.md](evidencias_testes.md) e [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md)):
+- **Avaliação oficial das 9 perguntas (`evaluate.py`):** status **`SAUDÁVEL`** com **Recall@5 = 100%**, **Top-1 = 100%**, **redução de ruído = 57,8%**, **cobertura de fatos = 96,3%** e **nota média do Juiz LLM = 10.0/10** (detalhes em [evidencias_testes.md](evidencias_testes.md) e [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md)):
   - Recuperação direta (perguntas 1, 4 e 9): encontrou os chunks exatos (`006`, `004`, `011`) com nota `10.0/10`.
   - Múltiplos chunks (pergunta 3): selecionou `Chunk 005` e `Chunk 006` juntos (`10.0/10` nos dois).
   - Cálculos e prazos derivados das regras (perguntas 2, 5 e 6): respondeu corretamente 5 dias úteis (segunda-feira seguinte, ressalvando feriados), adiantamento máximo de R$ 2.800,00 (70% de R$ 4.000,00) e devolução de R$ 600,00 em até 5 dias úteis.
