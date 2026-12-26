@@ -253,6 +253,11 @@ Executa o grafo LangGraph (`retrieve -> rerank -> generate`), grava a pergunta e
   "pergunta": "Qual é o limite diário de reembolso para despesas com alimentação?",
   "resposta": "O limite diário de reembolso para despesas com alimentação é de R$ 120,00...",
   "fontes": ["006"],
+  "sugestoes": [
+    "Qual é o limite de diária para hospedagem?",
+    "Quais despesas não são reembolsáveis?",
+    "Como devo comprovar as despesas da viagem?"
+  ],
   "mensagem_usuario": { "id": 1, "autor": "usuario", "conteudo": "..." },
   "mensagem_assistente": { "id": 2, "autor": "assistente", "conteudo": "...", "fontes": ["006"] },
   "chunks_recuperados": [ "..." ],

@@ -30,7 +30,7 @@ Escolhi usar **React 18** carregado diretamente em [index.html](index.html) com 
 
 - **`EXEMPLOS`**: lista com 4 perguntas prontas para demonstração rápida na tela inicial (`Pergunta direta`, `Múltiplos chunks`, `Cálculo de regra` e `Fora da base / RF07`).
 - **`renderTextoFormatado(texto)`**: transforma trechos entre `**...**` em `<strong>` usando `React.createElement`, sem usar `innerHTML` (evitando risco de XSS).
-- **`Mensagem({ item })`**: desenha cada bolha do chat com avatar (`PP` para o colaborador, `IA` para o assistente), tags das fontes (`Chunk 005`, `Chunk 006`) e o bloco expansível **"Ver rastreio do RAG"** com mini barras visuais de similaridade vetorial (`%`), nota do reranker (`/10`), selo **Aprovado / Descartado** e justificativa de cada chunk avaliado.
+- **`Mensagem({ item, ehUltima, onSugestao, desabilitado })`**: desenha cada bolha do chat com avatar (`PP` para o colaborador, `IA` para o assistente), tags das fontes (`Chunk 005`, `Chunk 006`), o bloco expansível **"Ver rastreio do RAG"** com mini barras visuais de similaridade vetorial (`%`), nota do reranker (`/10`), selo **Aprovado / Descartado**, justificativa e os **chips clicáveis de continuidade** (*"Quer continuar por aqui?"*) na última resposta do assistente.
 - **`App()`**: componente principal que controla:
   - lista de conversas da sessão (`conversas`) e conversa selecionada (`conversaAtivaId`);
   - histórico de mensagens da conversa aberta (`mensagens`);

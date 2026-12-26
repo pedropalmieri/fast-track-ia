@@ -49,7 +49,7 @@ Construir um **Assistente Corporativo baseado em RAG (Retrieval-Augmented Genera
 | **API REST** | **FastAPI + Uvicorn** (`api.py`) | 12 rotas organizadas em 5 seções no Swagger (`/docs`), prontas para testar no navegador ou Postman |
 | **Front-end Web** | **React 18** (`frontend/`) | Chat moderno com múltiplas conversas + painel de **Qualidade e Raio-X da Busca Vetorial**, servido direto pela API (sem precisar de Node.js) |
 | **Observabilidade e Segurança** | `logging_config.py` + `guardrails.py` | Rastreio por `X-Request-ID` (front + API + `logs/assistente.log`), bloqueio de *prompt injection*, limite de 1000 chars e proteção contra vazamento de chaves |
-| **Qualidade e Testes** | `unittest` (**60 testes**) + `evaluate.py` + `src/quality.py` | Testes offline com mocks + bateria real das 9 perguntas com Recall, Top-1, redução de ruído, checklist de fatos, Juiz LLM e histórico de evolução |
+| **Qualidade e Testes** | `unittest` (**62 testes**) + `evaluate.py` + `src/quality.py` | Testes offline com mocks + bateria real das 9 perguntas com Recall, Top-1, redução de ruído, checklist de fatos, Juiz LLM e histórico de evolução |
 
 ### Por que dois bancos (ChromaDB + SQLite)?
 Trazendo a visão de **Engenharia de Dados**, cada banco faz o que foi projetado para fazer:
@@ -121,7 +121,7 @@ Todos os resultados abaixo foram medidos ao vivo contra o Gemini + ChromaDB ([ev
 | **Proteção fora da base (RF07)** | `100.0%` |
 | **Cobertura de fatos esperados** | `100.0%` (valores, prazos e restrições conferidos) |
 | **Juiz LLM (Fidelidade / Coerência / Completude)** | `10.0 / 10` |
-| **Testes unitários automatizados (`unittest`)** | `60/60` passando sem warnings |
+| **Testes unitários automatizados (`unittest`)** | `62/62` passando sem warnings |
 
 ---
 
@@ -172,5 +172,5 @@ Alguns aprendizados práticos que ficaram gravados construindo do zero:
 | [CONTRATO_API.md](CONTRATO_API.md) | Contrato JSON de todas as 12 rotas REST e integração com o React |
 | [frontend/README.md](frontend/README.md) | Detalhes do front-end em React, componentes, logs e guardrails |
 | [src/README.md](src/README.md) | Responsabilidade de cada módulo Python em `src/` |
-| [tests/README.md](tests/README.md) | Descrição dos 60 testes automatizados em `tests/` |
+| [tests/README.md](tests/README.md) | Descrição dos 62 testes automatizados em `tests/` |
 | [evidencias_testes.md](evidencias_testes.md) | Evidências reais da bateria oficial das 9 perguntas |

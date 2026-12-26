@@ -15,7 +15,7 @@ Repositório com meus estudos, checkpoints e desafios práticos da trilha de Int
 |---|---|---|---|---|
 | **Checkpoint 01 — Monitoramento da Fauna** | `checkpoints/01-monitoramento-da-fauna/` | Limpa 5.000 registros JSON de câmeras de fauna e gera relatório em Markdown | `python checkpoints/01-monitoramento-da-fauna/analise_fauna.py` | [README](checkpoints/01-monitoramento-da-fauna/README.md) |
 | **Desafio 1 — Análise de Crédito (CredAIR)** | `desafios/analise-credito/` | Limpeza, EDA, engenharia de atributos e classificação com Regressão Logística em notebook | `cd desafios/analise-credito && jupyter lab analise_credito.ipynb` | [Enunciado](desafios/analise-credito/README.md) |
-| **Desafio 2 — Assistente Corporativo (RAG)** | `desafios/assistente-corporativo/` | Assistente RAG com LangGraph, Gemini, ChromaDB, SQLite, API FastAPI, chat em React, logs, guardrails, painel visual de busca vetorial e 60 testes | `cd desafios/assistente-corporativo && uvicorn api:app --reload` | [README](desafios/assistente-corporativo/README.md) · [Apresentação](desafios/assistente-corporativo/APRESENTACAO.md) |
+| **Desafio 2 — Assistente Corporativo (RAG)** | `desafios/assistente-corporativo/` | Assistente RAG com LangGraph, Gemini, ChromaDB, SQLite, API FastAPI, chat em React, logs, guardrails, painel visual de busca vetorial e 62 testes | `cd desafios/assistente-corporativo && uvicorn api:app --reload` | [README](desafios/assistente-corporativo/README.md) · [Apresentação](desafios/assistente-corporativo/APRESENTACAO.md) |
 
 ---
 
@@ -38,7 +38,7 @@ fast-track-ia/
 │   └── assistente-corporativo/
 │       ├── chunks/                          # 15 arquivos .txt da política de viagens
 │       ├── src/                             # Módulos do RAG e LangGraph (ver src/README.md)
-│       ├── tests/                           # 60 testes automatizados (ver tests/README.md)
+│       ├── tests/                           # 62 testes automatizados (ver tests/README.md)
 │       ├── frontend/                        # Interface web de chat em React com conversas (ver frontend/README.md)
 │       ├── api.py                           # API REST com FastAPI (/index/*, /conversations/*, /evaluation/*, /debug/*)
 │       ├── main.py                          # CLI: indexação, pergunta única e chat
@@ -131,7 +131,7 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
   ```bash
   cd desafios/assistente-corporativo
 
-  # 1) Testes automatizados offline (sempre que mudar o código — 60 testes)
+  # 1) Testes automatizados offline (sempre que mudar o código — 62 testes)
   python -m unittest discover -s tests -v
 
   # 2) Indexação no ChromaDB (obrigatório na 1ª vez ou se mudar chunks/)
