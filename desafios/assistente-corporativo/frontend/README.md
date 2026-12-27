@@ -68,7 +68,7 @@ Escolhi usar **React 18** carregado diretamente em [index.html](index.html) com 
 
 ## 5. Logs e guardrails no front-end
 
-- **Logs automáticos (`apiFetch` e `logFront`):** cada chamada de rota (`GET /health`, `/conversations`, `/messages`, `/index`, `DELETE`) registra início, status HTTP, tempo em milissegundos e o cabeçalho `X-Request-ID` devolvido pela API no console do navegador (`F12 → Console`) e em `window.__assistenteLogs`. O mesmo `request_id` aparece no rodapé de cada resposta no chat e no arquivo `logs/assistente.log` do back-end.
+- **Logs automáticos (`apiFetch` e `logFront`):** cada chamada de rota (`GET /health`, `/conversations`, `/messages`, `/index`, `DELETE`) registra início, status HTTP, tempo em milissegundos e o cabeçalho `X-Request-ID` devolvido pela API no console do navegador (`F12 -> Console`) e em `window.__assistenteLogs`. O mesmo `request_id` aparece no rodapé de cada resposta no chat e no arquivo `logs/assistente.log` do back-end.
 - **Guardrails de interface:**
   - `maxLength: 1000` + contador de caracteres (`0/1000`) sincronizado com o limite da API;
   - bloqueio de envio quando o ChromaDB está vazio (`0/15 chunks`), orientando a clicar em **"Indexar base"**;

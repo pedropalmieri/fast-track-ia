@@ -7,7 +7,7 @@
 - **Documentação do front-end React:** [frontend/README.md](frontend/README.md)
 - **Passo a passo de instalação e testes:** [PASSO_A_PASSO.md](PASSO_A_PASSO.md)
 
-Este documento explica como todas as peças do Assistente Corporativo se conectam de ponta a ponta: os dois bancos de dados usados, o processo de indexação, o fluxo no LangGraph, a API FastAPI e o chat em React.
+Aqui eu anotei como todas as peças do Assistente Corporativo se conectam: os dois bancos de dados que escolhi, o processo de indexação, o fluxo no LangGraph, a API FastAPI e o chat em React.
 
 ---
 
@@ -30,7 +30,7 @@ Neste desafio, usei **dois bancos locais leves**, cada um com uma responsabilida
 
 A **indexação** lê os 15 arquivos `.txt` de `chunks/`, gera os embeddings com `gemini-embedding-001` e salva tudo no **ChromaDB** (`chroma_db/`). Você precisa rodar isso pelo menos uma vez antes de consultar (ou sempre que alterar algum chunk).
 
-### Forma 1 — Pelo Swagger (`/docs`) ou Postman (mais visual para apresentação)
+### Forma 1 - Pelo Swagger (`/docs`) ou Postman (mais visual para apresentação)
 Com a API rodando (`uvicorn api:app --reload`), abra http://localhost:8000/docs na seção **Indexação** ou execute via Postman/`curl`:
 
 ```bash
@@ -46,10 +46,10 @@ curl -X POST http://localhost:8000/index \
 curl -X DELETE http://localhost:8000/index
 ```
 
-### Forma 2 — Pelo Chat Web em React (`http://localhost:8000/`)
+### Forma 2 - Pelo Chat Web em React (`http://localhost:8000/`)
 Se o ChromaDB estiver vazio (`0/15 chunks`), aparece o botão **"Indexar base"** no cabeçalho do chat. Clicar nele dispara `POST /index` com `{"reset": true}` e atualiza o selo para `15/15 chunks`.
 
-### Forma 3 — Pela linha de comando (`main.py` ou `evaluate.py`)
+### Forma 3 - Pela linha de comando (`main.py` ou `evaluate.py`)
 ```bash
 cd desafios/assistente-corporativo
 python main.py --index --reset
@@ -161,9 +161,9 @@ sequenceDiagram
 1. **Leitura dos chunks (`src/indexing.py`):** lê `chunks/001_*.txt` a `015_*.txt` mantendo o texto intacto (sem chunking adicional) e extrai `chunk_id` e `titulo` do nome do arquivo.
 2. **Embeddings (`gemini-embedding-001`):** converte cada texto em um vetor de 3072 números. O mesmo modelo vetoriza os chunks na indexação e a pergunta na hora da consulta.
 3. **Armazenamento vetorial (`ChromaDB`):** salva vetores, textos originais e metadados em `chroma_db/` com distância de cosseno e `upsert` pelo `chunk_id` (evitando duplicatas). Pode ser inspecionado por `GET /index/status` e limpo por `DELETE /index`.
-4. **Busca semântica `Top-K` (`src/retrieval.py` → `buscar_chunks`):** busca os `K` trechos mais próximos da pergunta e converte distância de cosseno em similaridade (`1 - distância`).
-5. **Reranking e corte de ruído (`src/retrieval.py` → `reordenar_chunks`):** o `gemini-3.5-flash-lite` avalia cada candidato de `0` a `10` com validação Pydantic, reordena pela maior nota, descarta o que fica abaixo de `RERANK_MIN_SCORE` (`3.0`) e mantém no máximo `RERANK_TOP_N` (`3`).
-6. **Geração fundamentada (`src/generation.py` → `gerar_resposta`):** se nenhum chunk passar no filtro, aciona `gerar_resposta_fora_escopo()` (**RF07**) usando apenas os títulos reais indexados no ChromaDB para avisar que o assunto não consta na política e direcionar o usuário de forma natural (mantendo `RESPOSTA_SEM_CONTEXTO` como fallback estático em caso de erro). Havendo chunks, monta o contexto identificado por ID e instrui o modelo a responder só pelo texto, incluindo restrições, aprovações, cálculos passo a passo e fontes.
+4. **Busca semântica `Top-K` (`src/retrieval.py` -> `buscar_chunks`):** busca os `K` trechos mais próximos da pergunta e converte distância de cosseno em similaridade (`1 - distância`).
+5. **Reranking e corte de ruído (`src/retrieval.py` -> `reordenar_chunks`):** o `gemini-3.5-flash-lite` avalia cada candidato de `0` a `10` com validação Pydantic, reordena pela maior nota, descarta o que fica abaixo de `RERANK_MIN_SCORE` (`3.0`) e mantém no máximo `RERANK_TOP_N` (`3`).
+6. **Geração fundamentada (`src/generation.py` -> `gerar_resposta`):** se nenhum chunk passar no filtro, aciona `gerar_resposta_fora_escopo()` (**RF07**) usando apenas os títulos reais indexados no ChromaDB para avisar que o assunto não consta na política e direcionar o usuário de forma natural (mantendo `RESPOSTA_SEM_CONTEXTO` como fallback estático em caso de erro). Havendo chunks, monta o contexto identificado por ID e instrui o modelo a responder só pelo texto, incluindo restrições, aprovações, cálculos passo a passo e fontes.
 7. **Orquestração (`src/graph.py`):** o LangGraph (`StateGraph`) conecta `START -> retrieve -> rerank -> generate -> END` compartilhando o estado `EstadoRAG`.
 8. **Persistência das conversas (`src/database.py`):** ao usar as rotas `/conversations` (via front-end React, Swagger ou Postman), cada chat ganha um `conversation_id` único no SQLite (`chat_history.db`), mantendo histórico independente por conversa.
 9. **Interfaces, laboratório visual, inspeção de bancos e testes (`api.py`, `frontend/`, `main.py`, `evaluate.py`, `inspecionar_bancos.py`, `tests/`):** o mesmo núcleo RAG alimenta o chat React (`/`), o painel visual de **Qualidade e Raio-X da Busca Vetorial** (`GET /evaluation/latest` e `POST /debug/retrieval`), a API REST (`/docs`, `/index/*`, `/conversations/*`, `/ask`), a CLI (`main.py`), o inspetor de bancos (`inspecionar_bancos.py`), a bateria das 9 perguntas (`evaluate.py`) e os **59 testes** automatizados (`unittest`). Veja o guia visual de busca vetorial em [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md) e como conectar nos bancos em [CONSULTANDO_BANCOS.md](CONSULTANDO_BANCOS.md).

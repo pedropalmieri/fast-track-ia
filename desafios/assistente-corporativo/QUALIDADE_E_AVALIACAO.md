@@ -3,14 +3,14 @@
 - **Autor:** Pedro Palmieri (`pedropalmieri`)
 - **Relatório completo da última rodada:** [evidencias_testes.md](evidencias_testes.md)
 - **Histórico de evolução:** [historico_avaliacoes.json](historico_avaliacoes.json)
-- **Painel visual no Chat React:** `http://localhost:8000/` → botão **"Qualidade e Busca Vetorial"** (Abas **Scorecard** e **Raio-X da Busca Vetorial & Ranking**)
+- **Painel visual no Chat React:** `http://localhost:8000/` -> botão **"Qualidade e Busca Vetorial"** (Abas **Scorecard** e **Raio-X da Busca Vetorial & Ranking**)
 - **Rotas da API:** `GET /evaluation/latest` e `POST /debug/retrieval` (detalhes em [CONTRATO_API.md](CONTRATO_API.md))
 
-Este documento mostra, de forma **visual e prática**, como a busca vetorial no ChromaDB e o reranking com o Gemini funcionam por baixo dos panos, como validar se o ranking está trazendo os trechos certos e como medir a evolução da qualidade do RAG.
+Aqui eu documentei, de forma visual e prática, como a busca vetorial no ChromaDB e o reranking com o Gemini funcionam no projeto, como eu valido se o ranking está trazendo os trechos certos e como acompanho a evolução da qualidade das respostas.
 
 ---
 
-## 1. Visão visual: como funciona o funil de Busca Vetorial + Ranking
+## 1. Como funciona o funil de Busca Vetorial + Ranking
 
 Muita gente acha que o RAG só "procura texto parecido e responde". Na prática, usamos um **funil em 3 estágios** que separa claramente a *similaridade matemática de vetores* da *relevância real para a pergunta*:
 
@@ -26,8 +26,8 @@ flowchart TD
 ```
 
 ### Por que dois rankings em vez de um só?
-1. **Busca Vetorial (ChromaDB — `similaridade = 1 - distância de cosseno`):** é muito rápida para encontrar candidatos no mesmo "campo semântico" (por exemplo, todos os trechos que falam de *reembolso* ou *viagem*). Porém, frases com vocabulário parecido podem ficar com similaridade alta mesmo falando de **outra regra** (ex.: hospedagem vs. alimentação, ou acompanhante vs. objetivo da política).
-2. **Reranking com LLM (`RF04` — nota `0` a `10`):** lê a pergunta junto com cada um dos `Top-K` trechos lado a lado, atribui nota de relevância + justificativa e **reordena a lista**, derrubando ruído e subindo trechos complementares que estavam mais embaixo.
+1. **Busca Vetorial (ChromaDB - `similaridade = 1 - distância de cosseno`):** é muito rápida para encontrar candidatos no mesmo "campo semântico" (por exemplo, todos os trechos que falam de *reembolso* ou *viagem*). Porém, frases com vocabulário parecido podem ficar com similaridade alta mesmo falando de **outra regra** (ex.: hospedagem vs. alimentação, ou acompanhante vs. objetivo da política).
+2. **Reranking com LLM (`RF04` - nota `0` a `10`):** lê a pergunta junto com cada um dos `Top-K` trechos lado a lado, atribui nota de relevância + justificativa e **reordena a lista**, derrubando ruído e subindo trechos complementares que estavam mais embaixo.
 
 ---
 
@@ -35,7 +35,7 @@ flowchart TD
 
 Abaixo estão **4 casos reais** extraídos direto da última rodada de [evidencias_testes.json](evidencias_testes.json), mostrando exatamente o que saiu do **ChromaDB (Etapa 1)** e o que aconteceu após o **Reranking (Etapa 2)**.
 
-### Caso A — Pergunta direta (P1): eliminando "falso amigo" semântico
+### Caso A - Pergunta direta (P1): eliminando "falso amigo" semântico
 **Pergunta:** *"Qual é o limite diário de reembolso para despesas com alimentação?"*
 
 Observe que o **Chunk 005 (Hospedagem)** ficou em **#2 na busca vetorial (`72,1%`)** só porque também fala de *"limite de reembolso"* e *"viagem"*. O reranker identificou na hora que ele era sobre hospedagem e derrubou a nota para **`0.0/10`**:
@@ -51,45 +51,45 @@ xychart-beta
 
 | Chunk | Antes (ChromaDB) | Barra Vetorial | Depois (Rerank) | Movimento | Status no Filtro (`>= 3.0`) |
 |---|---:|---|---:|:---:|---|
-| **006 — Alimentacao** | `#1` · `83.0%` | `████████░░` | `#1` · **`10.0/10`** | `=` | **APROVADO** (entra no prompt) |
-| **008 — Despesas nao reembolsaveis** | `#3` · `70.0%` | `███████░░░` | `#2` · **`3.0/10`** | `↑ +1` | **APROVADO** (complementa álcool) |
-| **015 — Responsabilidades** | `#5` · `67.2%` | `███████░░░` | `#3` · `2.0/10` | `↑ +2` | Descartado (ruído) |
-| **005 — Hospedagem** | `#2` · `72.1%` | `███████░░░` | `#4` · `0.0/10` | `↓ -2` | Descartado (outro assunto) |
-| **007 — Transporte terrestre** | `#4` · `68.6%` | `███████░░░` | `#5` · `0.0/10` | `↓ -1` | Descartado (outro assunto) |
+| **006 - Alimentacao** | `#1` · `83.0%` | `████████░░` | `#1` · **`10.0/10`** | `=` | **APROVADO** (entra no prompt) |
+| **008 - Despesas nao reembolsaveis** | `#3` · `70.0%` | `███████░░░` | `#2` · **`3.0/10`** | `↑ +1` | **APROVADO** (complementa álcool) |
+| **015 - Responsabilidades** | `#5` · `67.2%` | `███████░░░` | `#3` · `2.0/10` | `↑ +2` | Descartado (ruído) |
+| **005 - Hospedagem** | `#2` · `72.1%` | `███████░░░` | `#4` · `0.0/10` | `↓ -2` | Descartado (outro assunto) |
+| **007 - Transporte terrestre** | `#4` · `68.6%` | `███████░░░` | `#5` · `0.0/10` | `↓ -1` | Descartado (outro assunto) |
 
 ---
 
-### Caso B — Múltiplos chunks (P3): separação limpa entre sinal e ruído
+### Caso B - Múltiplos chunks (P3): separando o que importa do resto
 **Pergunta:** *"Quais são os limites financeiros para hospedagem e alimentação durante uma viagem corporativa?"*
 
-Na busca vetorial, todos os 5 chunks vieram muito colados (`68,9%` a `77,0%`). O reranker separou de forma bem clara os **2 chunks exatos (`10.0/10`)** dos **3 ruídos (`0.0/10`)** — redução de **60% de ruído**:
+Na busca vetorial, todos os 5 chunks vieram muito colados (`68,9%` a `77,0%`). O reranker separou de forma bem clara os **2 chunks exatos (`10.0/10`)** dos **3 ruídos (`0.0/10`)** - redução de **60% de ruído**:
 
 | Chunk | Antes (ChromaDB) | Depois (Rerank) | Status |
 |---|---:|---:|---|
-| **006 — Alimentacao** | `#1` · `77.0%` | `#1` · **`10.0/10`** | **APROVADO** (`R$ 120,00/dia`) |
-| **005 — Hospedagem** | `#2` · `75.9%` | `#2` · **`10.0/10`** | **APROVADO** (`R$ 350,00/diária`) |
-| **001 — Objetivo da politica** | `#3` · `71.1%` | `#3` · `0.0/10` | Descartado |
-| **007 — Transporte terrestre** | `#4` · `70.7%` | `#4` · `0.0/10` | Descartado |
-| **003 — Passagens aereas** | `#5` · `68.9%` | `#5` · `0.0/10` | Descartado |
+| **006 - Alimentacao** | `#1` · `77.0%` | `#1` · **`10.0/10`** | **APROVADO** (`R$ 120,00/dia`) |
+| **005 - Hospedagem** | `#2` · `75.9%` | `#2` · **`10.0/10`** | **APROVADO** (`R$ 350,00/diária`) |
+| **001 - Objetivo da politica** | `#3` · `71.1%` | `#3` · `0.0/10` | Descartado |
+| **007 - Transporte terrestre** | `#4` · `70.7%` | `#4` · `0.0/10` | Descartado |
+| **003 - Passagens aereas** | `#5` · `68.9%` | `#5` · `0.0/10` | Descartado |
 
 ---
 
-### Caso C — Inversão de ranking (P6): resgatando chunk que estava em #5
+### Caso C - Inversão de ranking (P6): resgatando chunk que estava em #5
 **Pergunta:** *"Se eu receber um adiantamento de `R$ 3.000,00` e gastar apenas `R$ 2.400,00`, o que devo fazer?"*
 
 Aqui fica evidente o valor do reranking para respostas completas: o **Chunk 010 (Prestação de contas)** estava em **último lugar (`#5 · 64,5%`)** no ChromaDB, mas subiu **3 posições (`#5 -> #2`)** porque traz o prazo de 5 dias úteis complementar ao Chunk 013:
 
 | Chunk | Antes (ChromaDB) | Depois (Rerank) | Movimento | Status |
 |---|---:|---:|:---:|---|
-| **013 — Devolucao de adiantamento** | `#1` · `74.9%` | `#1` · **`10.0/10`** | `=` | **APROVADO** |
-| **010 — Prestacao de contas** | `#5` · `64.5%` | `#2` · **`5.0/10`** | **`↑ +3`** | **APROVADO** (trouxe prazo complementar) |
-| **015 — Responsabilidades** | `#2` · `67.6%` | `#3` · **`4.0/10`** | `↓ -1` | **APROVADO** |
-| **012 — Adiantamento de viagem** | `#4` · `66.1%` | `#4` · `2.0/10` | `=` | Descartado |
-| **011 — Prazo de reembolso** | `#3` · `66.2%` | `#5` · `0.0/10` | `↓ -2` | Descartado |
+| **013 - Devolucao de adiantamento** | `#1` · `74.9%` | `#1` · **`10.0/10`** | `=` | **APROVADO** |
+| **010 - Prestacao de contas** | `#5` · `64.5%` | `#2` · **`5.0/10`** | **`↑ +3`** | **APROVADO** (trouxe prazo complementar) |
+| **015 - Responsabilidades** | `#2` · `67.6%` | `#3` · **`4.0/10`** | `↓ -1` | **APROVADO** |
+| **012 - Adiantamento de viagem** | `#4` · `66.1%` | `#4` · `2.0/10` | `=` | Descartado |
+| **011 - Prazo de reembolso** | `#3` · `66.2%` | `#5` · `0.0/10` | `↓ -2` | Descartado |
 
 ---
 
-### Caso D — Pergunta fora da base (P7 / RF07): por que só busca vetorial NÃO basta
+### Caso D - Pergunta fora da base (P7 / RF07): por que só busca vetorial NÃO basta
 **Pergunta:** *"A empresa permite que o colaborador leve um acompanhante durante a viagem corporativa?"*
 
 Esse é o melhor exemplo para mostrar em uma apresentação. Mesmo sendo um assunto **inexistente nos 15 chunks**, o ChromaDB devolveu **75,0% de similaridade** no Chunk 001 (porque fala de *"colaborador"* e *"viagem corporativa"*). Se o sistema confiasse só no vetor, o LLM receberia 5 trechos irrelevantes e correria risco de alucinar. Com o reranker, **todos levaram `1.0/10`** e o sistema cortou **100%** deles:
@@ -103,13 +103,13 @@ xychart-beta
     line [10.0, 10.0, 10.0, 10.0, 10.0]
 ```
 
-Resultado: **`0` chunks aprovados → 100% de redução de ruído → Fallback `RF07` acionado com resposta guiada usando apenas os temas reais indexados (sem inventar regras e sem citar fontes).**
+Resultado: **`0` chunks aprovados -> 100% de redução de ruído -> Fallback `RF07` acionado com resposta guiada usando apenas os temas reais indexados (sem inventar regras e sem citar fontes).**
 
 ---
 
 ## 3. Como ver e validar a busca vetorial na prática (3 formas)
 
-### Forma 1 — Laboratório Visual no Front-end React (`http://localhost:8000/`)
+### Forma 1 - Laboratório Visual no Front-end React (`http://localhost:8000/`)
 Suba a aplicação com `uvicorn api:app --reload`, abra `http://localhost:8000/` e clique no botão verde **"Qualidade e Busca Vetorial"** no rodapé da barra lateral:
 
 1. **Aba 1 (`1. Scorecard & 9 Perguntas`):** mostra a saúde do ChromaDB (`Sincronizado 15/15` ou alerta de reindexação), os cards de `Recall@5 / Top-1`, `Redução de ruído`, `Fatos / Nota Juiz`, o diagnóstico geral e a tabela das 9 perguntas. Clicar em **"Ver ranking"** em qualquer linha abre a comparação visual daquela pergunta na hora.
@@ -118,7 +118,7 @@ Suba a aplicação com `uvicorn api:app --reload`, abra `http://localhost:8000/`
    - **Simulação ao vivo:** digite qualquer pergunta nova, mude `Top-K` (`3`, `5`, `8`, `10`), teste diferentes notas de corte (`2.0`, `3.0`, `5.0`, `7.0`) ou desligue o reranking e clique em **"Simular busca"** (chama `POST /debug/retrieval`).
 3. **Dentro do próprio chat:** em toda resposta do assistente, clique em **"Ver rastreio do RAG"** para ver as mini barras de **Vetorial (`%`)** e **Rerank (`/10`)**, o selo **Aprovado / Descartado** e o motivo escrito pelo Gemini.
 
-### Forma 2 — Swagger (`/docs`) ou Postman (`POST /debug/retrieval` e `GET /evaluation/latest`)
+### Forma 2 - Swagger (`/docs`) ou Postman (`POST /debug/retrieval` e `GET /evaluation/latest`)
 Quer validar só a busca vetorial e o ranking de uma pergunta sem gravar histórico no chat nem gerar texto? Chame:
 
 ```bash
@@ -138,7 +138,7 @@ O JSON retorna:
 - `etapa_2_reranking`: nova posição, `variacao_posicao` (`+` subiu, `-` caiu), `nota_rerank`, `motivo_rerank`, `aprovado` e `status_corte`;
 - `resumo_filtro`: `total_recuperados`, `total_aprovados`, `reducao_ruido_pct` e `dispararia_rf07`.
 
-### Forma 3 — Bateria completa + Histórico de evolução (`evaluate.py`)
+### Forma 3 - Bateria completa + Histórico de evolução (`evaluate.py`)
 ```bash
 cd desafios/assistente-corporativo
 python evaluate.py            # Scorecard completo (Recall, Top-1, Ruído, Fatos e Juiz LLM)

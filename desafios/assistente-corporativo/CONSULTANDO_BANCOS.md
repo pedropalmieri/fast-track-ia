@@ -4,7 +4,7 @@
 - **Arquitetura dos dois bancos:** [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md)
 - **Script pronto para inspecionar os dois bancos:** [inspecionar_bancos.py](inspecionar_bancos.py)
 
-Este guia mostra de forma direta como abrir, conectar e conferir as inserções feitas tanto no **SQLite** (conversas e mensagens do chat) quanto no **ChromaDB** (chunks e vetores da busca semântica), seja por **código Python**, **terminal** ou **ferramenta visual** (DBeaver, DB Browser for SQLite ou VS Code).
+Deixei aqui um guia bem direto de como eu conecto e confiro as inserções tanto no **SQLite** (conversas e mensagens do chat) quanto no **ChromaDB** (chunks e vetores da busca semântica), seja por **código Python**, **terminal** ou **ferramenta visual** (DBeaver, DB Browser for SQLite ou VS Code).
 
 ---
 
@@ -108,7 +108,7 @@ GROUP BY e.id
 ORDER BY e.embedding_id;
 ```
 
-> **Atenção:** abra `chroma_db/chroma.sqlite3` apenas para **leitura** (SELECT). Nunca faça `UPDATE` ou `DELETE` manual nele para não dessincronizar com os arquivos de vetores HNSW — para alterar ou limpar o ChromaDB, use sempre `POST /index`, `DELETE /index` ou `python main.py --index --reset`.
+> **Atenção:** abra `chroma_db/chroma.sqlite3` apenas para **leitura** (SELECT). Nunca faça `UPDATE` ou `DELETE` manual nele para não dessincronizar com os arquivos de vetores HNSW - para alterar ou limpar o ChromaDB, use sempre `POST /index`, `DELETE /index` ou `python main.py --index --reset`.
 
 ---
 

@@ -7,7 +7,7 @@
 - **Cabeçalho de rastreio em todas as respostas:** `X-Request-ID` (mesmo ID registrado em `logs/assistente.log` e no console do navegador)
 - **Guardrails ativos:** limite de `1000` caracteres na pergunta, validação de `conversation_id`, bloqueio de *prompt injection* (`bloqueado_guardrail: true`), proteção contra vazamento de credenciais e tratamento global de erros sem expor stacktrace.
 
-Este documento descreve todas as rotas da API (`api.py`), os formatos de entrada/saída em JSON, a estrutura do banco SQLite (`src/database.py`) e como cada ação no front-end em React (`frontend/app.js`) conversa com o back-end.
+Aqui eu deixei registrado o contrato de todas as rotas da API (`api.py`), os formatos de entrada e saída em JSON, as tabelas do SQLite (`src/database.py`) e como cada botão do chat em React (`frontend/app.js`) conversa com o back-end.
 
 ---
 
@@ -46,14 +46,14 @@ As conversas são gravadas localmente em `desafios/assistente-corporativo/chat_h
 | Clicar em uma conversa da barra lateral | `GET /conversations/{conversation_id}` | Busca o histórico completo de mensagens daquela conversa e renderiza no chat |
 | Enviar pergunta (ou clicar em exemplo) | `POST /conversations/{conversation_id}/messages` | Se não houver conversa ativa, cria uma antes; depois executa o RAG no LangGraph, grava pergunta + resposta no SQLite e atualiza título/contador |
 | Clicar no botão **`×`** de uma conversa | `DELETE /conversations/{conversation_id}` | Remove a conversa e suas mensagens do SQLite e atualiza a barra lateral |
-| Clicar em **"Qualidade e Busca Vetorial"** | `GET /evaluation/latest` | Abre o modal com o scorecard das 9 perguntas, saúde do índice ChromaDB e o Raio-X salvo de cada pergunta |
+| Clicar em **"Qualidade e Busca Vetorial"** | `GET /evaluation/latest` | Abre o modal com o scorecard das 9 perguntas, o status do índice no ChromaDB e o Raio-X salvo de cada pergunta |
 | Clicar em **"Simular busca"** (aba Raio-X) | `POST /debug/retrieval` | Executa apenas busca vetorial + reranking ao vivo e desenha as barras de similaridade, notas, variação de posição e corte |
 
 ---
 
 ## 3. Contrato detalhado das rotas
 
-### 1) `GET /health` — Status da API
+### 1) `GET /health` - Status da API
 Verifica se a API está ativa, qual modelo Gemini está configurado, quantos chunks estão no ChromaDB e quantas conversas existem para `pedropalmieri`.
 
 **Resposta `200 OK`:**
@@ -71,7 +71,7 @@ Verifica se a API está ativa, qual modelo Gemini está configurado, quantos chu
 
 ---
 
-### 2) `GET /index/status` — Consultar o estado atual da indexação
+### 2) `GET /index/status` - Consultar o estado atual da indexação
 Mostra se o ChromaDB já está indexado, se o total bate com os 15 arquivos em `chunks/` e lista os chunks gravados em ordem (`001` a `015`). Aceita o parâmetro opcional `?incluir_texto=true` para trazer o conteúdo inteiro de cada chunk.
 
 **Resposta `200 OK`:**
@@ -98,7 +98,7 @@ Mostra se o ChromaDB já está indexado, se o total bate com os 15 arquivos em `
 
 ---
 
-### 3) `POST /index` — Executar indexação dos chunks no ChromaDB
+### 3) `POST /index` - Executar indexação dos chunks no ChromaDB
 Lê os 15 arquivos de `chunks/`, gera embeddings com `gemini-embedding-001` e salva no ChromaDB diretamente pela API (sem precisar rodar comando no terminal).
 
 **Request JSON (opcional):**
@@ -122,8 +122,8 @@ Lê os 15 arquivos de `chunks/`, gera embeddings com `gemini-embedding-001` e sa
 
 ---
 
-### 4) `DELETE /index` — Limpar a coleção do ChromaDB
-Apaga os registros indexados no ChromaDB (útil em apresentações para mostrar o ciclo completo: `DELETE /index` → `GET /index/status` com `0/15` → `POST /index` → `GET /index/status` com `15/15`).
+### 4) `DELETE /index` - Limpar a coleção do ChromaDB
+Apaga os registros indexados no ChromaDB (útil em apresentações para mostrar o ciclo completo: `DELETE /index` -> `GET /index/status` com `0/15` -> `POST /index` -> `GET /index/status` com `15/15`).
 
 **Resposta `200 OK`:**
 ```json
@@ -136,7 +136,7 @@ Apaga os registros indexados no ChromaDB (útil em apresentações para mostrar 
 
 ---
 
-### 5) `POST /conversations` — Criar uma nova conversa
+### 5) `POST /conversations` - Criar uma nova conversa
 Cria uma conversa vazia na sessão e devolve o `conversation_id`.
 
 **Request JSON (todos os campos são opcionais):**
@@ -161,7 +161,7 @@ Cria uma conversa vazia na sessão e devolve o `conversation_id`.
 
 ---
 
-### 6) `GET /conversations` — Listar conversas da sessão
+### 6) `GET /conversations` - Listar conversas da sessão
 Retorna todas as conversas salvas do usuário (query opcional `?usuario=pedropalmieri`), ordenadas da mais recente para a mais antiga.
 
 **Resposta `200 OK`:**
@@ -184,7 +184,7 @@ Retorna todas as conversas salvas do usuário (query opcional `?usuario=pedropal
 
 ---
 
-### 7) `GET /conversations/{conversation_id}` — Consultar histórico de uma conversa
+### 7) `GET /conversations/{conversation_id}` - Consultar histórico de uma conversa
 Retorna os metadados da conversa e a lista ordenada de mensagens (do usuário e do assistente).
 
 **Resposta `200 OK`:**
@@ -231,7 +231,7 @@ Retorna os metadados da conversa e a lista ordenada de mensagens (do usuário e 
 
 ---
 
-### 8) `POST /conversations/{conversation_id}/messages` — Enviar pergunta em uma conversa
+### 8) `POST /conversations/{conversation_id}/messages` - Enviar pergunta em uma conversa
 Executa o grafo LangGraph (`retrieve -> rerank -> generate`), grava a pergunta e a resposta no SQLite e devolve o resultado completo.
 
 **Request JSON:**
@@ -268,7 +268,7 @@ Executa o grafo LangGraph (`retrieve -> rerank -> generate`), grava a pergunta e
 
 ---
 
-### 9) `DELETE /conversations/{conversation_id}` — Excluir conversa
+### 9) `DELETE /conversations/{conversation_id}` - Excluir conversa
 Apaga a conversa e todas as mensagens vinculadas.
 
 **Resposta `200 OK`:**
@@ -281,17 +281,17 @@ Apaga a conversa e todas as mensagens vinculadas.
 
 ---
 
-### 10) `POST /ask` — Pergunta avulsa (sem histórico)
+### 10) `POST /ask` - Pergunta avulsa (sem histórico)
 Mantida para testes rápidos no Postman quando você não precisa salvar histórico em uma conversa. Usa o mesmo Request JSON de `POST /conversations/{conversation_id}/messages` e retorna `pergunta`, `resposta`, `fontes`, `chunks_recuperados`, `chunks_rerankeados` e `chunks_selecionados`.
 
 ---
 
-### 11) `GET /evaluation/latest` — Scorecard de qualidade e evolução do RAG
+### 11) `GET /evaluation/latest` - Scorecard de qualidade e evolução do RAG
 Retorna o diagnóstico ao vivo do índice ChromaDB (incluindo `precisa_reindexar` e `chunks_alterados`), o último scorecard das 9 perguntas (`Recall@K`, `Top-1`, redução de ruído, cobertura de fatos, notas de Fidelidade/Coerência/Completude do Juiz LLM e recomendações automáticas), o resumo de cada pergunta (já incluindo o bloco `raio_x` com busca vetorial vs. reranking) e o histórico de execuções (`historico_avaliacoes.json`). Consumida pelo botão **"Qualidade e Busca Vetorial"** no chat React.
 
 ---
 
-### 12) `POST /debug/retrieval` — Raio-X da busca vetorial e ranking (simulação ao vivo)
+### 12) `POST /debug/retrieval` - Raio-X da busca vetorial e ranking (simulação ao vivo)
 Executa **apenas** a Etapa 1 (busca semântica no ChromaDB) e a Etapa 2 (reranking com o Gemini), sem gerar texto nem gravar no SQLite. Ideal para demonstrar e validar a busca vetorial no Swagger, no Postman ou na aba **"Raio-X da Busca Vetorial & Ranking"** do front-end React.
 
 **Request JSON:**

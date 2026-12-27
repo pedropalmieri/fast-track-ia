@@ -15,7 +15,7 @@ Esta pasta contém **59 testes automatizados** escritos com `unittest` (bibliote
 | [test_evaluate.py](test_evaluate.py) | 4 | Presença das 9 perguntas oficiais, validação de casos multi-chunk, validação do caso fora da base e geração do relatório Markdown |
 | [test_database.py](test_database.py) | 2 | Criação, listagem, histórico separado por `conversation_id`, atualização automática de título e exclusão no SQLite |
 | [test_guardrails.py](test_guardrails.py) | 6 | Normalização de pergunta, rejeição vazia/acima de 1000 chars, bloqueio de *prompt injection*, proteção contra vazamento de chaves e garantia de fontes |
-| [test_quality.py](test_quality.py) | 4 | Detecção de drift em chunk alterado (`precisa_reindexar`), checklist determinístico de fatos, Juiz LLM mockado e cálculo do scorecard (`SAUDÁVEL` / `ATENÇÃO`) |
+| [test_quality.py](test_quality.py) | 4 | Detecção de arquivo alterado (`precisa_reindexar`), checagem de fatos esperados, Juiz LLM mockado e cálculo do scorecard (`SAUDÁVEL` / `ATENÇÃO`) |
 | [test_api.py](test_api.py) | 13 | Rotas FastAPI (`/health`, `/index/*`, `/ask`, `/conversations/*`, `/evaluation/latest`, `/debug/retrieval`, `/`), header `X-Request-ID`, bloqueio de guardrail e validação de tamanho (`422`) |
 | [test_inspecionar_bancos.py](test_inspecionar_bancos.py) | 1 | Utilitário `inspecionar_bancos.py` lendo ChromaDB (chunks + dimensão do vetor) e SQLite (conversas + mensagens) |
 
