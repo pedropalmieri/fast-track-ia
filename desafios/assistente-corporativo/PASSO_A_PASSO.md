@@ -7,7 +7,7 @@
 - **Contrato da API REST (`/index`, `/conversations`, `/ask`):** [CONTRATO_API.md](CONTRATO_API.md)
 - **Documentação do front-end em React:** [frontend/README.md](frontend/README.md)
 
-Este guia documenta, na ordem em que construí e validei o projeto, todas as etapas: criação da estrutura, indexação no ChromaDB, validação da chave e dos modelos do Google Gemini, testes automatizados e validação final das 9 perguntas do enunciado.
+Aqui eu documentei, na ordem em que fui construindo e testando o projeto, todas as etapas: criação da estrutura, indexação no ChromaDB, validação da chave e dos modelos do Google Gemini, testes automatizados e validação final das 9 perguntas do enunciado.
 
 ---
 
@@ -26,12 +26,12 @@ Montei o desafio em partes pequenas, criando e testando um módulo por vez antes
    - Lê os 15 arquivos `.txt` em ordem (`001` a `015`), extrai `chunk_id` e `titulo` do nome do arquivo, gera embeddings com `gemini-embedding-001` e salva tudo no ChromaDB local (`chroma_db/`).
 4. **Busca semântica `Top-K` (`src/retrieval.py`)**
    - Gera o embedding da pergunta com o mesmo modelo de embedding da indexação, busca os `Top-K` chunks mais próximos por distância de cosseno no ChromaDB e converte a distância em similaridade (`1 - distância`).
-5. **Reranking de relevância — RF04 (`src/retrieval.py`)**
+5. **Reranking de relevância - RF04 (`src/retrieval.py`)**
    - Envia os `Top-K` candidatos para `gemini-3.5-flash-lite` com saída estruturada (`ResultadoRerank`), ordena pela nota (`0` a `10`) e descarta tudo que ficar abaixo de `RERANK_MIN_SCORE` (`3.0`), limitando a `RERANK_TOP_N` (`3`).
-6. **Geração fundamentada — RF05, RF06 e RF07 (`src/generation.py`)**
+6. **Geração fundamentada - RF05, RF06 e RF07 (`src/generation.py`)**
    - Se nenhum chunk passar no filtro do reranking, aciona `gerar_resposta_fora_escopo()` com a lista real dos temas indexados no ChromaDB para responder de forma natural sem inventar regras (com fallback estático `RESPOSTA_SEM_CONTEXTO` em caso de falha de rede).
    - Se houver chunks válidos, monta o contexto com os IDs (`[Chunk 006 - Alimentacao]`) e pede ao Gemini para responder somente com o texto recebido, incluindo restrições, aprovações, cálculos simples e as fontes ao final.
-7. **Orquestração no LangGraph — RF03 (`src/graph.py`)**
+7. **Orquestração no LangGraph - RF03 (`src/graph.py`)**
    - Conecta os 3 nós no `StateGraph(EstadoRAG)` na ordem `START -> retrieve -> rerank -> generate -> END`.
 8. **Interface de terminal e avaliação (`main.py` e `evaluate.py`)**
    - `main.py` permite indexar (`--index --reset`), fazer pergunta única (`--ask`), desligar o reranking (`--no-rerank`) ou conversar em modo chat.
@@ -129,7 +129,7 @@ python main.py --index --reset
 
 O que acontece internamente nesse comando:
 1. `carregar_chunks()` lê os 15 arquivos `.txt` de `chunks/` mantendo o texto original intacto.
-2. `extrair_metadados_arquivo()` separa o ID e o título de cada nome de arquivo (ex.: `006_alimentacao.txt` → `chunk_id="006"`, `titulo="Alimentacao"`).
+2. `extrair_metadados_arquivo()` separa o ID e o título de cada nome de arquivo (ex.: `006_alimentacao.txt` -> `chunk_id="006"`, `titulo="Alimentacao"`).
 3. `embed_documents()` chama `gemini-embedding-001` e transforma os 15 textos em 15 vetores de 3072 dimensões.
 4. `abrir_colecao_chroma(config, limpar=True)` apaga qualquer coleção antiga e cria `politica_viagens_corporativas` em `chroma_db/` usando distância de cosseno (`hnsw:space: cosine`).
 5. `colecao.upsert(...)` grava IDs, vetores, textos originais e metadados juntos em disco.
@@ -161,7 +161,7 @@ python inspecionar_bancos.py
 
 Todos os comandos abaixo partem de `desafios/assistente-corporativo/` com a `.venv` ativada.
 
-### Etapa A — Validação de sintaxe Python (`py_compile`)
+### Etapa A - Validação de sintaxe Python (`py_compile`)
 Confere rapidamente se não há nenhum erro de sintaxe em nenhum arquivo:
 
 ```bash
@@ -169,8 +169,8 @@ python -m py_compile src/*.py main.py evaluate.py api.py inspecionar_bancos.py t
 ```
 Se não imprimir nada e retornar código `0`, a sintaxe está 100% válida.
 
-### Etapa B — Testes automatizados offline (`unittest` — 59 testes)
-Testa toda a lógica de configuração, leitura de chunks, gravação/consulta/inspeção no ChromaDB (em pasta temporária), persistência de conversas no SQLite, guardrails, métricas de qualidade, reranking, geração sem contexto, fluxo do LangGraph, CLI, rotas da API e gerador de relatório — **sem consumir cota da API**:
+### Etapa B - Testes automatizados offline (`unittest` - 59 testes)
+Testa toda a lógica de configuração, leitura de chunks, gravação/consulta/inspeção no ChromaDB (em pasta temporária), persistência de conversas no SQLite, guardrails, métricas de qualidade, reranking, geração sem contexto, fluxo do LangGraph, CLI, rotas da API e gerador de relatório - **sem consumir cota da API**:
 
 ```bash
 # Rodar todos os 59 testes (com verificação de avisos)
@@ -184,7 +184,7 @@ python -m unittest tests/test_api.py -v
 ```
 Resultado esperado: `Ran 59 tests ... OK`.
 
-### Etapa C — Testes manuais na CLI (`main.py`)
+### Etapa C - Testes manuais na CLI (`main.py`)
 Com o ChromaDB já indexado (Parte 4), teste diferentes cenários no terminal:
 
 1. **Pergunta direta (1 chunk):**
@@ -217,7 +217,7 @@ Com o ChromaDB já indexado (Parte 4), teste diferentes cenários no terminal:
    ```
    Digite suas perguntas no prompt `Você:` e digite `sair` quando quiser encerrar.
 
-### Etapa D — Bateria oficial das 9 perguntas (`evaluate.py`)
+### Etapa D - Bateria oficial das 9 perguntas (`evaluate.py`)
 Executa automaticamente todas as 9 perguntas do enunciado e grava o relatório completo:
 
 ```bash
@@ -229,18 +229,18 @@ Ao final, confira os arquivos gerados:
 - [evidencias_testes.md](evidencias_testes.md): tabela resumo (`9/9` na busca `Top-K` e `9/9` após reranking/filtro) + detalhes por pergunta com similaridade, nota de reranking, motivo, resposta gerada e resposta esperada do enunciado.
 - [evidencias_testes.json](evidencias_testes.json): todos os dados da execução em formato JSON para consulta programática.
 
-### Etapa E — Testar pela API (Swagger / Postman / curl), SQLite e Chat em React
+### Etapa E - Testar pela API (Swagger / Postman / curl), SQLite e Chat em React
 
 1. Suba o servidor local dentro de `desafios/assistente-corporativo/`:
    ```bash
    uvicorn api:app --reload
    ```
 2. **Pelo Swagger (documentação interativa):** abra http://localhost:8000/docs. As 12 rotas REST ficam agrupadas em **Status**, **Indexação**, **Conversas**, **Consultas** e **Qualidade e Testes**. Você pode testar a indexação e a busca vetorial por lá:
-   - `GET /index/status` → vê os `15/15` chunks indexados e se o índice está sincronizado com `chunks/`;
-   - `DELETE /index` → zera o ChromaDB para demonstração;
-   - `POST /index` com `{"reset": true}` → reindexa os 15 chunks sem usar o terminal;
-   - `POST /debug/retrieval` → simula apenas busca vetorial + reranking para validar similaridade e corte;
-   - `GET /evaluation/latest` → devolve o scorecard das 9 perguntas e o histórico de evolução.
+   - `GET /index/status` -> vê os `15/15` chunks indexados e se o índice está sincronizado com `chunks/`;
+   - `DELETE /index` -> zera o ChromaDB para demonstração;
+   - `POST /index` com `{"reset": true}` -> reindexa os 15 chunks sem usar o terminal;
+   - `POST /debug/retrieval` -> simula apenas busca vetorial + reranking para validar similaridade e corte;
+   - `GET /evaluation/latest` -> devolve o scorecard das 9 perguntas e o histórico de evolução.
 3. **Pelo navegador (front-end em React):** abra http://localhost:8000/.
    - Clique em **"+ Nova conversa"** na barra lateral para abrir chats separados;
    - Use os 4 cards de exemplo ou digite sua dúvida, ajuste `Top-K` e o checkbox de reranking;

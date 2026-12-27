@@ -1,6 +1,6 @@
 # Desafio 2 - Assistente Corporativo (RAG com LangGraph)
 
-- **Autor:** Pedro Palmieri (`pedropalmieri`) — Desenvolvedor Sênior Full Stack evoluindo em Engenharia de Dados e IA
+- **Autor:** Pedro Palmieri (`pedropalmieri`) - Desenvolvedor Sênior Full Stack evoluindo em Engenharia de Dados e IA
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
 - **Apresentação completa do projeto (slides + roteiro de demo):** [APRESENTACAO.md](APRESENTACAO.md)
 - **Enunciado original:** [ENUNCIADO.md](ENUNCIADO.md)
@@ -68,7 +68,7 @@ flowchart LR
     D --> E(["Resposta + Fontes"])
 ```
 
-1. **Antes das perguntas (Indexação — `main.py --index --reset`):**
+1. **Antes das perguntas (Indexação - `main.py --index --reset`):**
    - `src/indexing.py` lê os 15 arquivos `.txt` em `chunks/` na ordem `001` a `015`.
    - Envia os textos para `gemini-embedding-001`, que gera vetores de 3072 dimensões.
    - Salva os vetores, o texto original e os metadados (`chunk_id`, `titulo`, `arquivo`) na pasta local `chroma_db/` usando distância de cosseno (`cosine`) e `upsert` pelo ID (assim não duplica registros se rodar de novo).
@@ -116,7 +116,7 @@ desafios/assistente-corporativo/
 ├── frontend/                # Interface web de chat em React com múltiplas conversas (ver frontend/README.md)
 │   ├── index.html           # Página principal do chat (React 18)
 │   ├── app.js               # Barra lateral, chat, painel de qualidade e Raio-X da busca vetorial
-│   ├── styles.css           # Estilo moderno e responsivo do chat
+│   ├── styles.css           # Estilo limpo e responsivo do chat
 │   └── README.md            # Documentação completa do front-end em React
 ├── api.py                   # API REST com FastAPI (/health, /index, /ask, /conversations, /evaluation, /debug)
 ├── main.py                  # Entrada de terminal: indexar, perguntar ou abrir chat
@@ -138,15 +138,15 @@ desafios/assistente-corporativo/
 ```
 
 Para detalhes internos de cada parte do projeto, consulte também:
-- [APRESENTACAO.md](APRESENTACAO.md) — apresentação completa em slides (perfil, objetivo, stack, passo a passo, resultados e roteiro de demo)
-- [src/README.md](src/README.md) — documentação técnica dos módulos em `src/` (incluindo ChromaDB e SQLite)
-- [frontend/README.md](frontend/README.md) — documentação do front-end em React e sua integração com a API
-- [tests/README.md](tests/README.md) — guia dos 59 testes automatizados em `tests/`
-- [CONSULTANDO_BANCOS.md](CONSULTANDO_BANCOS.md) — como conectar e consultar SQLite e ChromaDB por ferramenta visual, terminal ou Python
-- [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md) — guia visual da busca vetorial, ranking, saúde do índice e evolução do RAG
-- [CONTRATO_API.md](CONTRATO_API.md) — contrato completo das 12 rotas REST para Swagger e Postman
-- [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md) — diagramas Mermaid de fluxo, sequência e dos dois bancos de dados
-- [PASSO_A_PASSO.md](PASSO_A_PASSO.md) — roteiro de ponta a ponta (criação, validação do Gemini, bancos e testes)
+- [APRESENTACAO.md](APRESENTACAO.md) - apresentação completa em slides (perfil, objetivo, stack, passo a passo, resultados e roteiro de demo)
+- [src/README.md](src/README.md) - documentação técnica dos módulos em `src/` (incluindo ChromaDB e SQLite)
+- [frontend/README.md](frontend/README.md) - documentação do front-end em React e sua integração com a API
+- [tests/README.md](tests/README.md) - guia dos 59 testes automatizados em `tests/`
+- [CONSULTANDO_BANCOS.md](CONSULTANDO_BANCOS.md) - como conectar e consultar SQLite e ChromaDB por ferramenta visual, terminal ou Python
+- [QUALIDADE_E_AVALIACAO.md](QUALIDADE_E_AVALIACAO.md) - guia visual da busca vetorial, ranking, conferência do índice e evolução do RAG
+- [CONTRATO_API.md](CONTRATO_API.md) - contrato completo das 12 rotas REST para Swagger e Postman
+- [ARQUITETURA_E_FLUXO.md](ARQUITETURA_E_FLUXO.md) - diagramas Mermaid de fluxo, sequência e dos dois bancos de dados
+- [PASSO_A_PASSO.md](PASSO_A_PASSO.md) - roteiro completo que segui (criação, validação do Gemini, bancos e testes)
 
 ---
 
@@ -212,7 +212,7 @@ cd desafios/assistente-corporativo
 
 ### Subir o Front-end React + Back-end FastAPI juntos (1 comando)
 
-O back-end em FastAPI já serve o front-end React na rota `/` — não precisa rodar dois terminais nem instalar Node.js:
+O back-end em FastAPI já serve o front-end React na rota `/` - não precisa rodar dois terminais nem instalar Node.js:
 
 ```bash
 cd desafios/assistente-corporativo
@@ -228,9 +228,9 @@ Depois basta abrir:
 
 ### Logs e Guardrails implementados
 
-- **Logs de ponta a ponta:**
+- **Logs no back e no front:**
   - **Back-end:** toda requisição HTTP ganha um `X-Request-ID` único e registra método, rota, status HTTP e tempo em ms no terminal e em `logs/assistente.log` (ignorado no `.gitignore`). Os módulos `indexing`, `retrieval`, `generation`, `graph` e `database` também registram cada etapa (sem nunca gravar a `GEMINI_API_KEY`).
-  - **Front-end React:** todas as chamadas à API (`apiFetch`) são registradas no console do navegador (`F12 → Console`) com duração em ms e o mesmo `X-Request-ID` devolvido pela API (também disponível em `window.__assistenteLogs`), além de exibir `req: ... · ... ms` no rodapé de cada resposta.
+  - **Front-end React:** todas as chamadas à API (`apiFetch`) são registradas no console do navegador (`F12 -> Console`) com duração em ms e o mesmo `X-Request-ID` devolvido pela API (também disponível em `window.__assistenteLogs`), além de exibir `req: ... · ... ms` no rodapé de cada resposta.
 - **Guardrails de entrada, saída e interface (`src/guardrails.py`, `api.py` e `frontend/app.js`):**
   - Bloqueio de perguntas vazias e limite máximo de **1000 caracteres** (no input do React, no Pydantic e em `validar_pergunta_entrada`).
   - Bloqueio preventivo de tentativas de *prompt injection* (ex.: *"ignore todas as instruções anteriores"*) antes mesmo de chamar o Gemini, com selo visual no chat.
@@ -239,16 +239,16 @@ Depois basta abrir:
   - No front-end: timeout de 45s (`AbortController`), trava contra duplo envio e aviso imediato caso o ChromaDB esteja vazio (`0/15 chunks`).
 
 Rotas disponíveis para testar no **Swagger (`/docs`)**, **Postman** ou `curl` (contrato completo em [CONTRATO_API.md](CONTRATO_API.md)):
-- `GET http://localhost:8000/health` — status da API, modelos, chunks no ChromaDB e conversas salvas.
-- `GET http://localhost:8000/index/status` — consulta o estado do índice e lista os chunks já gravados no ChromaDB (`?incluir_texto=true` opcional).
-- `POST http://localhost:8000/index` — executa a indexação pela API (`{"reset": true}` para recriar do zero).
-- `DELETE http://localhost:8000/index` — limpa o ChromaDB (útil para demonstrar a indexação do zero).
-- `POST http://localhost:8000/conversations` — cria uma nova conversa no SQLite e retorna o `conversation_id`.
-- `GET http://localhost:8000/conversations` — lista todas as conversas da sessão (`pedropalmieri`).
-- `GET http://localhost:8000/conversations/{conversation_id}` — consulta o histórico completo de uma conversa.
-- `POST http://localhost:8000/conversations/{conversation_id}/messages` — envia uma pergunta dentro da conversa e salva pergunta + resposta.
-- `DELETE http://localhost:8000/conversations/{conversation_id}` — exclui uma conversa e suas mensagens.
-- `POST http://localhost:8000/ask` — faz uma pergunta avulsa sem gravar histórico:
+- `GET http://localhost:8000/health` - status da API, modelos, chunks no ChromaDB e conversas salvas.
+- `GET http://localhost:8000/index/status` - consulta o estado do índice e lista os chunks já gravados no ChromaDB (`?incluir_texto=true` opcional).
+- `POST http://localhost:8000/index` - executa a indexação pela API (`{"reset": true}` para recriar do zero).
+- `DELETE http://localhost:8000/index` - limpa o ChromaDB (útil para demonstrar a indexação do zero).
+- `POST http://localhost:8000/conversations` - cria uma nova conversa no SQLite e retorna o `conversation_id`.
+- `GET http://localhost:8000/conversations` - lista todas as conversas da sessão (`pedropalmieri`).
+- `GET http://localhost:8000/conversations/{conversation_id}` - consulta o histórico completo de uma conversa.
+- `POST http://localhost:8000/conversations/{conversation_id}/messages` - envia uma pergunta dentro da conversa e salva pergunta + resposta.
+- `DELETE http://localhost:8000/conversations/{conversation_id}` - exclui uma conversa e suas mensagens.
+- `POST http://localhost:8000/ask` - faz uma pergunta avulsa sem gravar histórico:
   ```json
   {
     "pergunta": "Qual é o limite diário de reembolso para despesas com alimentação?",
@@ -256,8 +256,8 @@ Rotas disponíveis para testar no **Swagger (`/docs`)**, **Postman** ou `curl` (
     "usar_rerank": true
   }
   ```
-- `GET http://localhost:8000/evaluation/latest` — devolve o diagnóstico ao vivo do índice ChromaDB (`precisa_reindexar`), o último scorecard das 9 perguntas, o Raio-X de ranking e o histórico de evolução.
-- `POST http://localhost:8000/debug/retrieval` — simula apenas busca vetorial + reranking ao vivo (sem gerar texto nem gravar no SQLite) para validar similaridade, notas de corte e variação de posição.
+- `GET http://localhost:8000/evaluation/latest` - devolve o diagnóstico ao vivo do índice ChromaDB (`precisa_reindexar`), o último scorecard das 9 perguntas, o Raio-X de ranking e o histórico de evolução.
+- `POST http://localhost:8000/debug/retrieval` - simula apenas busca vetorial + reranking ao vivo (sem gerar texto nem gravar no SQLite) para validar similaridade, notas de corte e variação de posição.
 
 ### Exemplo rápido de uso completo
 
@@ -285,7 +285,7 @@ python evaluate.py
   - Múltiplos chunks (pergunta 3): selecionou `Chunk 005` e `Chunk 006` juntos (`10.0/10` nos dois).
   - Cálculos e prazos derivados das regras (perguntas 2, 5 e 6): respondeu corretamente 5 dias úteis (segunda-feira seguinte, ressalvando feriados), adiantamento máximo de R$ 2.800,00 (70% de R$ 4.000,00) e devolução de R$ 600,00 em até 5 dias úteis.
   - Exceção de emergência (pergunta 8): combinou `Chunk 014` e `Chunk 002` explicando a dispensa dos 7 dias mediante justificativa formal e aprovação do gestor.
-  - Fora da base (pergunta 7 — acompanhante): o reranker descartou todos os trechos irrelevantes (`Selecionados: Nenhum`) e o assistente respondeu corretamente que a política não traz essa informação (**RF07**).
+  - Fora da base (pergunta 7 - acompanhante): o reranker descartou todos os trechos irrelevantes (`Selecionados: Nenhum`) e o assistente respondeu corretamente que a política não traz essa informação (**RF07**).
 
 ---
 

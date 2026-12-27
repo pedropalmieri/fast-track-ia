@@ -5,7 +5,7 @@
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
 - **Apresentação do Desafio 2 (em formato de slides + roteiro de demo):** [desafios/assistente-corporativo/APRESENTACAO.md](desafios/assistente-corporativo/APRESENTACAO.md)
 
-Repositório com meus estudos, checkpoints e desafios práticos da trilha de Inteligência Artificial da Compass UOL — unindo minha experiência em desenvolvimento Full Stack com a evolução em Engenharia de Dados e IA.
+Aqui eu organizo meus estudos, checkpoints e desafios da trilha de Inteligência Artificial da Compass UOL. Como já atuo como Desenvolvedor Sênior Full Stack e venho me aprofundando em Engenharia de Dados e IA, fui documentando tudo passo a passo conforme fui aprendendo e testando cada parte.
 
 ---
 
@@ -13,9 +13,9 @@ Repositório com meus estudos, checkpoints e desafios práticos da trilha de Int
 
 | Projeto | Pasta | O que faz | Como executar | Documentação |
 |---|---|---|---|---|
-| **Checkpoint 01 — Monitoramento da Fauna** | `checkpoints/01-monitoramento-da-fauna/` | Limpa 5.000 registros JSON de câmeras de fauna e gera relatório em Markdown | `python checkpoints/01-monitoramento-da-fauna/analise_fauna.py` | [README](checkpoints/01-monitoramento-da-fauna/README.md) |
-| **Desafio 1 — Análise de Crédito (CredAIR)** | `desafios/analise-credito/` | Limpeza, EDA, engenharia de atributos e classificação com Regressão Logística em notebook | `cd desafios/analise-credito && jupyter lab analise_credito.ipynb` | [Enunciado](desafios/analise-credito/README.md) |
-| **Desafio 2 — Assistente Corporativo (RAG)** | `desafios/assistente-corporativo/` | Assistente RAG com LangGraph, Gemini, ChromaDB, SQLite, API FastAPI, chat em React, logs, guardrails, painel visual de busca vetorial e 59 testes | `cd desafios/assistente-corporativo && uvicorn api:app --reload` | [README](desafios/assistente-corporativo/README.md) · [Apresentação](desafios/assistente-corporativo/APRESENTACAO.md) |
+| **Checkpoint 01 - Monitoramento da Fauna** | `checkpoints/01-monitoramento-da-fauna/` | Limpa 5.000 registros JSON de câmeras de fauna e gera relatório em Markdown | `python checkpoints/01-monitoramento-da-fauna/analise_fauna.py` | [README](checkpoints/01-monitoramento-da-fauna/README.md) |
+| **Desafio 1 - Análise de Crédito (CredAIR)** | `desafios/analise-credito/` | Limpeza, EDA, engenharia de atributos e classificação com Regressão Logística em notebook | `cd desafios/analise-credito && jupyter lab analise_credito.ipynb` | [Enunciado](desafios/analise-credito/README.md) |
+| **Desafio 2 - Assistente Corporativo (RAG)** | `desafios/assistente-corporativo/` | Assistente RAG com LangGraph, Gemini, ChromaDB, SQLite, API FastAPI, chat em React, logs, guardrails, painel visual de busca vetorial e 59 testes | `cd desafios/assistente-corporativo && uvicorn api:app --reload` | [README](desafios/assistente-corporativo/README.md) · [Apresentação](desafios/assistente-corporativo/APRESENTACAO.md) |
 
 ---
 
@@ -97,7 +97,7 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
 
 ## 4. Como executar cada projeto (passo a passo)
 
-### A) Checkpoint 01 — Monitoramento da Fauna
+### A) Checkpoint 01 - Monitoramento da Fauna
 - **O que faz:** trata os dados brutos de sensores/câmeras (`dataset_monitoramento_fauna.json`) e responde aos 5 desafios no relatório `relatorio_monitoramento_fauna.md`.
 - **Quando executar:** quando quiser regenerar o relatório a partir do dataset ou validar alterações no script.
 - **Como executar (a partir da raiz):**
@@ -108,8 +108,8 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
 
 ---
 
-### B) Desafio 1 — Análise de Crédito (CredAIR)
-- **O que faz:** percorre todas as 8 etapas de um projeto de Machine Learning em `analise_credito.ipynb` — entendimento do problema, limpeza (padronização de UF, remoção de duplicatas, tratamento de idades/tempos inválidos), análise exploratória com gráficos, criação de duas razões derivadas (`renda_sobre_valor` e `valor_por_prazo`), `Pipeline` + `ColumnTransformer` e modelo de Regressão Logística.
+### B) Desafio 1 - Análise de Crédito (CredAIR)
+- **O que faz:** percorre todas as 8 etapas de um projeto de Machine Learning em `analise_credito.ipynb` - entendimento do problema, limpeza (padronização de UF, remoção de duplicatas, tratamento de idades/tempos inválidos), análise exploratória com gráficos, criação de duas razões derivadas (`renda_sobre_valor` e `valor_por_prazo`), `Pipeline` + `ColumnTransformer` e modelo de Regressão Logística.
 - **Quando executar:** quando quiser reproduzir os gráficos, tabelas, matriz de confusão e métricas (acurácia de 73,03% vs. 65,57% da referência; ROC-AUC de 0,7642).
 - **Como executar:**
   ```bash
@@ -120,7 +120,7 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
 
 ---
 
-### C) Desafio 2 — Assistente Corporativo (RAG + LangGraph)
+### C) Desafio 2 - Assistente Corporativo (RAG + LangGraph)
 - **O que faz:** responde dúvidas em linguagem natural sobre a política interna de viagens corporativas e reembolsos usando embeddings do Google Gemini (`gemini-embedding-001`), banco vetorial local ChromaDB, busca semântica `Top-K`, reranking estruturado (`0–10`) e geração fundamentada (`gemini-3.5-flash-lite`) orquestrada no LangGraph (`START -> retrieve -> rerank -> generate -> END`).
 - **Configuração inicial (1ª vez):**
   ```bash
@@ -131,7 +131,7 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
   ```bash
   cd desafios/assistente-corporativo
 
-  # 1) Testes automatizados offline (sempre que mudar o código — 59 testes)
+  # 1) Testes automatizados offline (sempre que mudar o código - 59 testes)
   python -m unittest discover -s tests -v
 
   # 2) Indexação no ChromaDB (obrigatório na 1ª vez ou se mudar chunks/)

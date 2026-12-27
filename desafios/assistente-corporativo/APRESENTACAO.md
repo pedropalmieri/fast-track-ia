@@ -1,25 +1,25 @@
-# Apresentação do Projeto — Assistente Corporativo (RAG com LangGraph)
+# Apresentação do Projeto - Assistente Corporativo (RAG com LangGraph)
 
 - **Autor:** Pedro Palmieri (`pedropalmieri`)
 - **Perfil:** Desenvolvedor Sênior Full Stack, evoluindo em Engenharia de Dados e estudando Inteligência Artificial na prática
 - **Repositório:** https://github.com/pedropalmieri/fast-track-ia
-- **Projeto:** Fast Track IA — Desafio 2 (`desafios/assistente-corporativo/`)
+- **Projeto:** Fast Track IA - Desafio 2 (`desafios/assistente-corporativo/`)
 
-Este documento foi montado em formato de **roteiro de apresentação (por slides)** para explicar o contexto do desafio, o objetivo, a arquitetura escolhida, como o projeto foi construído passo a passo, como os testes validam a qualidade do RAG e como fazer uma demonstração ao vivo.
+Montei este arquivo em formato de roteiro de apresentação (por slides) para explicar o objetivo do desafio, o que eu usei, como construí cada parte passo a passo, os resultados reais dos testes e como fazer uma demo rápida ao vivo.
 
 ---
 
-## Slide 1 — Quem sou eu e por que fiz este projeto assim
+## Slide 1 - Quem sou eu e por que fiz este projeto assim
 
-Sou **Pedro Palmieri**, **Desenvolvedor Sênior Full Stack**. Nos últimos tempos venho direcionando meus estudos para evoluir em **Engenharia de Dados** e agora em **Inteligência Artificial aplicada** — essa parte de LLMs, embeddings, busca vetorial e agentes é justamente onde estou aprendendo e colocando a mão na massa.
+Sou **Pedro Palmieri**, **Desenvolvedor Sênior Full Stack**. Nos últimos tempos venho direcionando meus estudos para evoluir em **Engenharia de Dados** e agora em **Inteligência Artificial aplicada** - essa parte de LLMs, embeddings, busca vetorial e agentes é justamente onde estou aprendendo e colocando a mão na massa.
 
 Por vir de uma base Full Stack e estar aprofundando em Dados, encarei este Desafio 2 com duas preocupações bem claras:
-1. **Entender de verdade como o RAG funciona por baixo dos panos** — sem tratar embeddings, banco vetorial e reranking como uma "caixa-preta".
-2. **Trazer boas práticas de engenharia de software para o experimento de IA** — código modular, testes automatizados, logs rastreáveis, guardrails, API documentada no Swagger, bancos bem separados e uma interface visual onde qualquer pessoa consiga ver o que o modelo está fazendo.
+1. **Entender de verdade como o RAG funciona por dentro**, sem tratar embeddings, banco vetorial e reranking como uma caixa-preta.
+2. **Trazer boas práticas de engenharia de software para o experimento de IA** - código modular, testes automatizados, logs rastreáveis, guardrails, API documentada no Swagger, bancos bem separados e uma interface visual onde qualquer pessoa consiga ver o que o modelo está fazendo.
 
 ---
 
-## Slide 2 — O problema e o objetivo do desafio
+## Slide 2 - O problema e o objetivo do desafio
 
 ### O problema
 Uma empresa possui uma **Política de Viagens Corporativas e Reembolsos** dividida em **15 documentos (`chunks/001_*.txt` a `015_*.txt`)**, com regras de valores (`R$ 120,00` de alimentação, `R$ 350,00` de hospedagem, `R$ 1,20/km`), prazos em dias úteis, percentuais de adiantamento (`70%`), devolução de saldo e viagens emergenciais.
@@ -37,7 +37,7 @@ Construir um **Assistente Corporativo baseado em RAG (Retrieval-Augmented Genera
 
 ---
 
-## Slide 3 — O que foi usado (Stack e decisões técnicas)
+## Slide 3 - O que foi usado (Stack e decisões técnicas)
 
 | Camada | Tecnologia escolhida | Por que escolhi |
 |---|---|---|
@@ -59,7 +59,7 @@ Se eu reindexar ou limpar o ChromaDB (`DELETE /index`), nenhuma conversa salva n
 
 ---
 
-## Slide 4 — Como foi feito (passo a passo da construção)
+## Slide 4 - Como foi feito (passo a passo da construção)
 
 O projeto foi construído em etapas pequenas e incrementais (cada uma com seus testes e commits separados):
 
@@ -76,7 +76,7 @@ O projeto foi construído em etapas pequenas e incrementais (cada uma com seus t
 
 ---
 
-## Slide 5 — Fluxo completo de ponta a ponta
+## Slide 5 - Fluxo completo de uma pergunta
 
 ```mermaid
 flowchart LR
@@ -94,11 +94,11 @@ Diagramas detalhados de sequência, arquitetura e busca vetorial estão em [ARQU
 
 ---
 
-## Slide 6 — O que mais me chamou atenção estudando Busca Vetorial vs. Reranking
+## Slide 6 - O que mais me chamou atenção estudando Busca Vetorial vs. Reranking
 
 Durante os testes reais com as 9 perguntas, alguns comportamentos ficaram muito claros na prática:
 
-1. **Similaridade vetorial alta NÃO garante que o trecho responde à pergunta (Pergunta 7 — Fora da base / RF07):**
+1. **Similaridade vetorial alta NÃO garante que o trecho responde à pergunta (Pergunta 7 - Fora da base / RF07):**
    - Ao perguntar *"A empresa permite que o colaborador leve um acompanhante?"*, o ChromaDB devolveu **75,0% de similaridade** no Chunk 001 (só porque ambos falam de *colaborador* e *viagem corporativa*).
    - O **Reranker** deu **`1.0/10`** para todos os 5 trechos, cortou **100%** deles e acionou o fallback **RF07** sem alucinar.
 2. **Reranking derruba falsos positivos e resgata trechos complementares:**
@@ -107,7 +107,7 @@ Durante os testes reais com as 9 perguntas, alguns comportamentos ficaram muito 
 
 ---
 
-## Slide 7 — Resultados reais e validação de qualidade
+## Slide 7 - Resultados reais e validação de qualidade
 
 Todos os resultados abaixo foram medidos ao vivo contra o Gemini + ChromaDB ([evidencias_testes.md](evidencias_testes.md)):
 
@@ -125,7 +125,7 @@ Todos os resultados abaixo foram medidos ao vivo contra o Gemini + ChromaDB ([ev
 
 ---
 
-## Slide 8 — Roteiro pronto para demonstração ao vivo (5 minutos)
+## Slide 8 - Roteiro pronto para demonstração ao vivo (5 minutos)
 
 Se eu for apresentar este projeto funcionando na hora, o roteiro é direto:
 
@@ -149,12 +149,12 @@ Se eu for apresentar este projeto funcionando na hora, o roteiro é direto:
 
 ---
 
-## Slide 9 — O que aprendi de verdade neste desafio
+## Slide 9 - O que aprendi de verdade neste desafio
 
 Alguns aprendizados práticos que ficaram gravados construindo do zero:
 - **Modelos evoluem rápido:** inicialmente configurei `gemini-2.5-flash` e recebi `404` para chaves novas, migrando para `gemini-3.5-flash-lite`; também descobri o aviso de `temperature` em modelos `gemini-3` e ajustei o código para evitar warnings.
 - **Prompt importa até para matemática simples:** na Pergunta 2 (*retornar na segunda-feira + 5 dias úteis*), o modelo inicialmente contou terça a sexta como 5 dias. Adicionar a instrução de contagem dia a dia no prompt resolveu o erro de forma consistente.
-- **RAG precisa de medição, não só de "achismo":** separar a avaliação em camadas (índice → Recall/Top-1 → redução de ruído → fatos → Juiz LLM) deixa claro *onde* está o problema quando uma resposta não fica boa.
+- **RAG precisa de medição, não só de "achismo":** separar a avaliação em camadas (índice -> Recall/Top-1 -> redução de ruído -> fatos -> Juiz LLM) deixa claro *onde* está o problema quando uma resposta não fica boa.
 - **Full Stack + Dados + IA se complementam muito bem:** usar APIs limpas, bancos separados, logs, guardrails e testes automatizados transforma um protótipo de IA em uma aplicação organizada e confiável.
 
 ---
