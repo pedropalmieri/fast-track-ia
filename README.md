@@ -148,12 +148,17 @@ No Windows, ative o ambiente com `.venv\Scripts\activate`.
 
   # 6) API REST (Postman / Swagger em /docs) + Chat web em React (http://localhost:8000/)
   uvicorn api:app --reload
+
+  # 7) Conferir inserções nos dois bancos locais (ChromaDB e SQLite) pelo terminal
+  python inspecionar_bancos.py
   ```
 - **Guias detalhados do Desafio 2:**
+  - Apresentação em slides + roteiro de demonstração: [desafios/assistente-corporativo/APRESENTACAO.md](desafios/assistente-corporativo/APRESENTACAO.md)
   - Guia geral e escolhas técnicas: [desafios/assistente-corporativo/README.md](desafios/assistente-corporativo/README.md)
   - Desenho do fluxo, arquitetura e bancos de dados (`ChromaDB` + `SQLite`): [desafios/assistente-corporativo/ARQUITETURA_E_FLUXO.md](desafios/assistente-corporativo/ARQUITETURA_E_FLUXO.md)
-  - Contrato da API REST (`/index/*`, `/conversations/*`, `/evaluation/latest`, `/ask`): [desafios/assistente-corporativo/CONTRATO_API.md](desafios/assistente-corporativo/CONTRATO_API.md)
-  - Qualidade, métricas (Recall@K, Top-1, Juiz LLM) e evolução do RAG: [desafios/assistente-corporativo/QUALIDADE_E_AVALIACAO.md](desafios/assistente-corporativo/QUALIDADE_E_AVALIACAO.md)
+  - Como conectar e consultar SQLite e ChromaDB (DBeaver, terminal e Python): [desafios/assistente-corporativo/CONSULTANDO_BANCOS.md](desafios/assistente-corporativo/CONSULTANDO_BANCOS.md)
+  - Contrato das 12 rotas REST (`/index/*`, `/conversations/*`, `/evaluation/latest`, `/debug/retrieval`, `/ask`): [desafios/assistente-corporativo/CONTRATO_API.md](desafios/assistente-corporativo/CONTRATO_API.md)
+  - Guia visual de busca vetorial, ranking, métricas e evolução do RAG: [desafios/assistente-corporativo/QUALIDADE_E_AVALIACAO.md](desafios/assistente-corporativo/QUALIDADE_E_AVALIACAO.md)
   - Passo a passo completo (criação, bancos, validação do Gemini e testes): [desafios/assistente-corporativo/PASSO_A_PASSO.md](desafios/assistente-corporativo/PASSO_A_PASSO.md)
   - Documentação do front-end em React (`frontend/`): [desafios/assistente-corporativo/frontend/README.md](desafios/assistente-corporativo/frontend/README.md)
   - Módulos em `src/`: [desafios/assistente-corporativo/src/README.md](desafios/assistente-corporativo/src/README.md)

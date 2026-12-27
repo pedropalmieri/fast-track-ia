@@ -62,10 +62,10 @@ Quando o colaborador envia uma pergunta, o fluxo roda nesta ordem dentro do **La
 
 ```mermaid
 flowchart LR
-    A([Pergunta do colaborador]) --> B["1. Nó retrieve<br/>Gera embedding da pergunta e busca<br/>Top-K chunks no ChromaDB"]
-    B --> C["2. Nó rerank<br/>Dá nota 0 a 10 por relevância<br/>e descarta abaixo da nota mínima"]
-    C --> D["3. Nó generate<br/>Monta contexto com fontes e gera<br/>resposta ou avisa falta de contexto"]
-    D --> E([Resposta + Fontes])
+    A(["Pergunta do colaborador"]) --> B["1. Nó retrieve: embedding da pergunta e busca Top-K no ChromaDB"]
+    B --> C["2. Nó rerank: nota 0 a 10 por relevância e corte de ruído"]
+    C --> D["3. Nó generate: resposta com fontes ou redirecionamento guiado (RF07)"]
+    D --> E(["Resposta + Fontes"])
 ```
 
 1. **Antes das perguntas (Indexação — `main.py --index --reset`):**
